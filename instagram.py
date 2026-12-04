@@ -37,11 +37,7 @@ class InstagramClient:
         if not self.facebook_token:
             return "me"
         if not self._ig_id:
-            pages = self._get("me/accounts", {"fields": "name,instagram_business_account"}).get("data", [])
-            ids = [p["instagram_business_account"]["id"] for p in pages if p.get("instagram_business_account")]
-            if not ids:
-                raise InstagramError("No Instagram account is linked to your Facebook Pages for this token.")
-            self._ig_id = ids[0]
+            self._ig_id = self._find_ig_account()
         return self._ig_id
 
     def _get(self, path_or_url, params=None, retries=3):
@@ -63,6 +59,50 @@ class InstagramClient:
                         "and update the IG_ACCESS_TOKEN secret in GitHub (paste only the token, nothing else).")
             raise InstagramError(msg)
         return data
+
+    def _try(self, path, params=None):
+        try:
+            return self._get(path, params)
+        except InstagramError as e:
+            print(f"  ({path}: {e})")
+            return None
+
+    def _find_ig_account(self):
+        """Find the Instagram account behind a Facebook-login (EAA...) token, trying every route."""
+        perms = self._try("me/permissions") or {}
+        granted = [p["permission"] for p in perms.get("data", []) if p.get("status") == "granted"]
+        print(f"Granted permissions: {granted or 'unknown'}")
+
+        # 1) Token belongs directly to an Instagram user (Unified login)
+        me = self._try("me", {"fields": "id,username"}) or {}
+        if me.get("username"):
+            print(f"Token is an Instagram user token for @{me['username']}")
+            return "me"
+
+        # 2) Instagram account linked to one of your Facebook Pages
+        pages = (self._try("me/accounts", {"fields": "name,instagram_business_account,connected_instagram_account"}) or {}).get("data", [])
+        print(f"Facebook Pages visible to this token: {[p.get('name') for p in pages]}")
+        for p in pages:
+            acct = p.get("instagram_business_account") or p.get("connected_instagram_account")
+            if acct:
+                print(f"Using Instagram account linked to Page '{p.get('name')}'")
+                return acct["id"]
+
+        # 3) Instagram accounts owned by your Business portfolio
+        businesses = (self._try("me/businesses", {"fields": "name"}) or {}).get("data", [])
+        print(f"Business portfolios visible to this token: {[b.get('name') for b in businesses]}")
+        for b in businesses:
+            for edge in ("owned_instagram_accounts", "instagram_accounts", "instagram_business_accounts"):
+                data = (self._try(f"{b['id']}/{edge}", {"fields": "id,username"}) or {}).get("data", [])
+                if data:
+                    print(f"Using Instagram account @{data[0].get('username')} from portfolio '{b.get('name')}'")
+                    return data[0]["id"]
+
+        raise InstagramError(
+            "Could not find your Instagram account with this token.\n"
+            ">>> Fix: link Instagram to your Facebook Page (Page settings -> Linked accounts -> Instagram), "
+            "and when generating the token allow: instagram_basic, instagram_manage_insights, "
+            "pages_show_list, pages_read_engagement, business_management. See the log lines above for details.")
 
     def account(self):
         fields = "username,followers_count,media_count" if self.facebook_token else "user_id,username,followers_count,media_count"
