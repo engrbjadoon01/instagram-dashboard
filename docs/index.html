@@ -523,9 +523,11 @@ function facebook() {
     return { ...p, ts, v, inter, er: p.reach >= 20 ? inter / p.reach : null }; }).filter(p => p.ts >= cutoff);
   const daily = fb.daily.filter(sel).filter(r => !days || new Date(r.date) >= cutoff);
   const hasViews = posts.some(p => p.v != null);
-  const status = fb.status === "missing_read_insights" ? `<div class="banner" style="margin:0 0 14px"><b>Views and reach need one more permission.</b> Posts, reactions, comments and shares already work. To add views and reach:
-      <ol class="steps"><li>Graph API Explorer → add the permission <b>read_insights</b> (if it's missing there, add it in your Meta app → Use cases → Permissions).</li>
-      <li>Generate Access Token → tick <b>Plim Zoon</b> and <b>Factory Secrets</b> → Continue.</li><li>Token Debugger → Extend → update <b>IG_ACCESS_TOKEN</b> in GitHub → Run workflow.</li></ol></div>`
+  const need = fb.status.startsWith("missing:") ? fb.status.slice(8).split(",") : [];
+  const status = need.length ? `<div class="banner" style="margin:0 0 14px"><b>Facebook needs ${need.length > 1 ? "2 more permissions" : "1 more permission"}: ${need.map(esc).join(" and ")}.</b> ${need.includes("pages_read_user_content") ? "Without it, page posts can't be read." : "Posts work; views and reach need it."}
+      <ol class="steps"><li>Meta app → Use cases → Customize → Permissions → <b>Add</b> next to ${need.map(n => `<b>${esc(n)}</b>`).join(" and ")}.</li>
+      <li>Graph API Explorer → add ${need.map(n => `<b>${esc(n)}</b>`).join(" + ")} (keep the 5 you already have) → Generate Access Token → tick <b>Plim Zoon</b> and <b>Factory Secrets</b>.</li>
+      <li>Token Debugger → Extend → update <b>IG_ACCESS_TOKEN</b> in GitHub → Run workflow.</li></ol></div>`
     : fb.status ? `<div class="banner" style="margin:0 0 14px">${esc(fb.status)}</div>` : "";
   if (!pages.length) { $("#main").innerHTML = status + `<div class="card empty">No Facebook Pages yet. When you generate the token, tick your pages (Plim Zoon, Factory Secrets) in the popup, then run the sync.</div>`; return; }
   const followers = sum(pages.filter(sel).map(r => r.followers));

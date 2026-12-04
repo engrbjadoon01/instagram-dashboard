@@ -41,7 +41,14 @@ def sync_facebook(client, conn, now):
             conn.execute("INSERT OR REPLACE INTO fb_pages VALUES (?,?,?,?)",
                          (now.date().isoformat(), page["id"], page["name"],
                           page.get("followers_count") or page.get("fan_count")))
-            posts = fb.posts(page)
+            try:
+                posts = fb.posts(page)
+            except Exception as e:  # noqa: BLE001
+                if "pages_read_user_content" in str(e):
+                    fb.missing.add("pages_read_user_content")
+                    posts = []
+                else:
+                    raise
             for p in posts:
                 p["updated_at"] = now.isoformat()
                 db.upsert_fb_post(conn, p)
@@ -50,8 +57,9 @@ def sync_facebook(client, conn, now):
                 db.upsert_fb_daily(conn, d, page["id"], vals)
             print(f"  {page['name']}: {len(posts)} posts, {len(days)} days of page metrics")
         status = "" if pages else "No Facebook Pages visible to this token."
-        if "read_insights" in fb.missing:
-            status = "missing_read_insights"
+        need = [p for p in ("pages_read_user_content", "read_insights") if p in fb.missing]
+        if need:
+            status = "missing:" + ",".join(need)
         print(f"  unavailable metric names: {sorted(fb.missing)}")
         db.set_meta(conn, "fb_status", status)
     except Exception as e:  # noqa: BLE001
