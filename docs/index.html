@@ -600,7 +600,9 @@ function render() {
   $("#av").textContent = (u?.username || "I")[0].toUpperCase();
   const next = (() => { const n = new Date(); for (let i = 0; i < 3; i++) for (const h of [3, 15]) { const t = new Date(Date.UTC(n.getUTCFullYear(), n.getUTCMonth(), n.getUTCDate() + i, h, 47)); if (t > n) return t; } })();
   $("#umeta").innerHTML = `${u ? `${fmt(u.followers)} followers · ${fmt(u.media_count)} posts · ` : ""}Updated ${d.last_sync ? esc(dLong(d.last_sync)) : "never"} · next ≈ ${next.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" })}`;
-  $("#banner").innerHTML = d.mode === "demo" ? `<div class="banner"><b>Demo data.</b> These numbers are simulated. Add your Instagram token as the <code>IG_ACCESS_TOKEN</code> secret in GitHub, then press “Refresh data”.</div>` : "";
+  const exp = +d.token_expires ? new Date(+d.token_expires * 1000) : null, daysLeft = exp ? Math.floor((exp - Date.now()) / DAY) : null;
+  if (exp) $("#umeta").innerHTML += ` · token valid until ${esc(exp.toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" }))}`;
+  $("#banner").innerHTML = (daysLeft != null && daysLeft <= 7 ? `<div class="banner"><b>Your Instagram token ${daysLeft < 0 ? "has expired" : `expires in ${daysLeft} day${daysLeft === 1 ? "" : "s"}`}.</b> Make a new one (Graph API Explorer → Extend in Token Debugger → update the GitHub secret).</div>` : "") + (d.mode === "demo" ? `<div class="banner"><b>Demo data.</b> These numbers are simulated. Add your Instagram token as the <code>IG_ACCESS_TOKEN</code> secret in GitHub, then press “Refresh data”.</div>` : "");
   document.querySelectorAll(".tab").forEach(t => t.setAttribute("aria-selected", t.dataset.t === S.tab));
   if (!d.posts.length && S.tab !== "facebook") { $("#main").innerHTML = `<div class="card empty">No data yet. Press “Refresh data” and reload in a minute.</div>`; return; }
   (({ overview, content, growth, facebook })[S.tab] || overview)();

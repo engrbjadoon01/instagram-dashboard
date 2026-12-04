@@ -112,6 +112,14 @@ def sync():
             db.upsert_account_day(conn, d, series.get("reach", {}).get(d), series.get("follower_count", {}).get(d))
         print(f"Account daily series: {list(series)} ({len(dates)} days)")
         sync_facebook(client, conn, now)
+        if client.facebook_token:  # remember when the token expires, shown on the dashboard
+            try:
+                info = client._get("debug_token", {"input_token": client.token}).get("data", {})
+                exp = info.get("data_access_expires_at") if not info.get("expires_at") else info.get("expires_at")
+                db.set_meta(conn, "token_expires", exp or "")
+                print(f"Token expires at: {datetime.fromtimestamp(exp, timezone.utc).isoformat() if exp else 'never/unknown'}")
+            except Exception as e:  # noqa: BLE001
+                print(f"  (token expiry check skipped: {e})")
         db.set_meta(conn, "mode", "live")
         db.set_meta(conn, "last_sync", now.isoformat())
     print("Done.")

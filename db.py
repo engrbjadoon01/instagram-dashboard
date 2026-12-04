@@ -138,4 +138,4 @@ def export_data(conn):
         "daily": [dict(r) for r in conn.execute("SELECT * FROM fb_daily ORDER BY date")],
     }
     return {"mode": get_meta(conn, "mode", "empty"), "last_sync": get_meta(conn, "last_sync"),
-            "posts": posts, "followers": followers, "account_daily": daily, "facebook": fb}
+            "token_expires": get_meta(conn, "token_expires", ""), "posts": posts, "followers": followers, "account_daily": daily, "facebook": fb}
