@@ -224,7 +224,7 @@ footer { margin-top: 26px; font-size: 12.5px; color: var(--ink3); text-align: ce
 
 <script>
 {
-const S = { data: null, tab: "overview", range: "30", q: "", type: "all", sort: "views", fbPage: "all" };
+const S = { data: null, tab: "overview", range: "30", q: "", type: "all", sort: "views" };
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const fmt = n => n == null || isNaN(n) ? "—" : Math.abs(n) >= 1e6 ? (n / 1e6).toFixed(1) + "M" : Math.abs(n) >= 1e4 ? (n / 1e3).toFixed(1) + "K" : Math.round(n).toLocaleString();
@@ -236,14 +236,14 @@ const median = a => { const v = a.filter(x => x != null).sort((x, y) => x - y); 
 const DAY = 864e5;
 const dShort = d => new Date(d).toLocaleDateString(undefined, { day: "numeric", month: "short" });
 const dLong = d => new Date(d).toLocaleString(undefined, { weekday: "short", day: "numeric", month: "short", hour: "numeric", minute: "2-digit" });
-const typeLabel = p => p.product_type === "REELS" ? "Reel" : p.media_type === "CAROUSEL_ALBUM" ? "Carousel" : p.media_type === "VIDEO" ? "Video" : "Photo";
+const typeLabel = p => p.kind ? p.kind : p.product_type === "REELS" ? "Reel" : p.media_type === "CAROUSEL_ALBUM" ? "Carousel" : p.media_type === "VIDEO" ? "Video" : "Photo";
 const DAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 const BLOCKS = ["12–4am", "4–8am", "8am–12", "12–4pm", "4–8pm", "8pm–12"];
 const STOP = new Set("the and for you your with this that from are was were have has not but all can get how what when who why its just like will out our about into more made make watch end till part new one day time".split(" "));
 
 // ---------- data prep ----------
-function prep(d) {
-  const posts = d.posts.map(p => {
+function enrich(list) {
+  const posts = list.map(p => {
     const inter = sum([p.likes, p.comments, p.saves, p.shares]);
     const ts = new Date(p.timestamp);
     return { ...p, ts, inter, er: p.reach >= 20 ? inter / p.reach : null, ssr: p.reach >= 20 ? ((p.saves || 0) + (p.shares || 0)) / p.reach : null,
@@ -254,20 +254,40 @@ function prep(d) {
   const med = median(posts.map(p => p.views)) || 1;
   const ranked = posts.filter(p => p.views != null).sort((a, b) => b.views - a.views), topN = Math.max(1, Math.ceil(ranked.length * 0.1));
   posts.forEach(p => { p.score = p.views != null ? p.views / med : null; p.top = ranked.indexOf(p) > -1 && ranked.indexOf(p) < topN && p.score >= 2; });
-  return { ...d, posts, med };
+  return { posts, med };
 }
+const FB_KIND = { added_video: "Video", added_photos: "Photo", mobile_status_update: "Text", shared_story: "Link", created_event: "Event" };
+function byDate(rows, keys) {
+  const m = new Map();
+  rows.forEach(r => { const e = m.get(r.date) || { date: r.date }; keys.forEach(k => { if (r[k] != null) e[k] = (e[k] || 0) + r[k]; }); m.set(r.date, e); });
+  return [...m.values()].sort((a, b) => a.date < b.date ? -1 : 1);
+}
+function prep(d) {
+  const fb = d.facebook || { pages: [], posts: [], daily: [], status: "" };
+  const ig = enrich(d.posts);
+  d.igs = { key: "ig", name: "Instagram", word: "Reel", ...ig, followers: d.followers,
+    daily: (d.account_daily || []).map(r => ({ date: r.date, reach: r.reach, new_follows: r.follower_change })) };
+  const fbp = enrich(fb.posts.map(p => ({ id: p.id, caption: p.message, timestamp: p.created, permalink: p.permalink, thumb: p.picture,
+    views: p.views ?? p.video_views ?? null, reach: p.reach, likes: p.reactions, comments: p.comments, shares: p.shares, saves: null,
+    avg_watch_ms: null, clicks: p.clicks, kind: FB_KIND[p.status_type] || "Post" })));
+  d.fbs = { key: "fb", name: "Facebook", word: "post", ...fbp, status: fb.status,
+    followers: byDate(fb.pages, ["followers"]), daily: byDate(fb.daily, ["views", "reach", "engagements", "new_follows", "page_visits"]) };
+  return d;
+}
+const SRC = () => S.platform === "fb" ? S.data.fbs : S.data.igs;
+const isFB = () => S.platform === "fb";
 const badge = (s, top) => s == null ? "" : top ? `<span class="badge top">Top performer</span>` : s >= 1.5 ? `<span class="badge above">Above average</span>` : s >= 0.67 ? `<span class="badge avg">Average</span>` : `<span class="badge below">Below average</span>`;
 
 function windowed() {
-  const all = S.data.posts, now = Date.now();
+  const all = SRC().posts, now = Date.now();
   if (S.range === "all") return { cur: all, prev: null, days: null };
   const n = +S.range, a = now - n * DAY, b = now - 2 * n * DAY;
   return { cur: all.filter(p => p.ts >= a), prev: all.filter(p => p.ts >= b && p.ts < a), days: n };
 }
 function followerChange(days) {
-  const f = S.data.followers; if (!f.length) return null;
-  const daily = S.data.account_daily.filter(r => r.follower_change != null);
-  if (daily.length && days) { const a = new Date(Date.now() - days * DAY).toISOString().slice(0, 10); return sum(daily.filter(r => r.date >= a).map(r => r.follower_change)); }
+  const f = SRC().followers; if (!f.length) return null;
+  const daily = SRC().daily.filter(r => r.new_follows != null);
+  if (daily.length && days) { const a = new Date(Date.now() - days * DAY).toISOString().slice(0, 10); return sum(daily.filter(r => r.date >= a).map(r => r.new_follows)); }
   if (f.length < 2) return null;
   const a = days ? new Date(Date.now() - days * DAY).toISOString().slice(0, 10) : f[0].date;
   const base = f.find(r => r.date >= a) || f[0];
@@ -284,7 +304,7 @@ function delta(cur, prev, invert) {
 // posts per week over the active span (never longer than the account's posting history)
 function perWeek(posts, rangeDays) {
   if (!posts.length) return 0;
-  const first = Math.min(...S.data.posts.map(p => +p.ts)), hist = (Date.now() - first) / DAY;
+  const first = Math.min(...SRC().posts.map(p => +p.ts)), hist = (Date.now() - first) / DAY;
   const span = Math.max(7, Math.min(rangeDays || Infinity, hist));
   return posts.length / (span / 7);
 }
@@ -321,7 +341,7 @@ function insights(cur, prev) {
   // 4. best time
   const slot = groupAvg(cur, p => { const d = p.ts; return `${DAYS[(d.getDay() + 6) % 7]} ${BLOCKS[Math.floor(d.getHours() / 4)]}`; })[0];
   const dayBest = groupAvg(cur, p => ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"][p.ts.getDay()])[0];
-  if (slot && slot.avg >= base * 1.2) out.push({ tone: "info", k: "Timing", t: `${slot.k} is your strongest posting slot`, p: `${slot.n} posts there average ${fmt(slot.avg)} views (${(slot.avg / base).toFixed(1)}× average). Times are your local time.`, a: `Schedule your next important Reel for ${slot.k}.` });
+  if (slot && slot.avg >= base * 1.2) out.push({ tone: "info", k: "Timing", t: `${slot.k} is your strongest posting slot`, p: `${slot.n} posts there average ${fmt(slot.avg)} views (${(slot.avg / base).toFixed(1)}× average). Times are your local time.`, a: `Schedule your next important ${SRC().word} for ${slot.k}.` });
   else if (dayBest && dayBest.avg >= base * 1.2) out.push({ tone: "info", k: "Timing", t: `${dayBest.k} posts do best`, p: `${dayBest.n} posts on ${dayBest.k} average ${fmt(dayBest.avg)} views.`, a: `Post your strongest content on ${dayBest.k}.` });
   // 5. watch time vs views
   const r = cur.filter(p => p.avg_watch_ms && p.views != null);
@@ -332,19 +352,19 @@ function insights(cur, prev) {
   }
   // 6. saves & shares
   const ssr = sum(cur.map(p => (p.saves || 0) + (p.shares || 0))) / (sum(cur.map(p => p.reach)) || 1);
-  if (ssr < 0.01) out.push({ tone: "bad", k: "Engagement", t: `Very few saves and shares (${pct(ssr, 2)} of reach)`, p: "Saves and shares are among the strongest signals for Instagram to push a Reel to more people.", a: "End with a prompt: “Send this to someone who…” or “Save for later”." });
+  if (ssr < 0.01) out.push({ tone: "bad", k: "Engagement", t: `Very few ${isFB() ? "shares" : "saves and shares"} (${pct(ssr, 2)} of reach)`, p: `${isFB() ? "Shares" : "Saves and shares"} are among the strongest signals for ${SRC().name} to show a ${SRC().word} to more people.`, a: isFB() ? "Ask a question or end with “Share with a friend who…”." : "End with a prompt: “Send this to someone who…” or “Save for later”." });
   // 7. followers per views
   const fc = followerChange(S.range === "all" ? null : +S.range), views = sum(cur.map(p => p.views));
   const follows = sum(cur.map(p => p.follows));
   const gained = follows || fc;
-  if (views > 1000 && gained != null && gained / views * 1000 < 2) out.push({ tone: "bad", k: "Growth", t: `Only ${(Math.max(0, gained) / views * 1000).toFixed(1)} new followers per 1,000 views`, p: "People watch your Reels but don’t follow. Viewers follow when they expect more of the same.", a: "Say “Follow for part 2” and keep a consistent series or character so people know what they’ll get." });
+  if (views > 1000 && gained != null && gained / views * 1000 < 2) out.push({ tone: "bad", k: "Growth", t: `Only ${(Math.max(0, gained) / views * 1000).toFixed(1)} new followers per 1,000 views`, p: `People watch your ${SRC().word}s but don’t follow.` + " Viewers follow when they expect more of the same.", a: "Say “Follow for part 2” and keep a consistent series or character so people know what they’ll get." });
   // 8. consistency
   if (S.range !== "7" && cur.length >= 2) {
     const ts = cur.map(p => +p.ts).sort((a, b) => a - b); let gap = 0;
     for (let i = 1; i < ts.length; i++) gap = Math.max(gap, (ts[i] - ts[i - 1]) / DAY);
     const pw = perWeek(cur, S.range === "all" ? null : +S.range);
     out.push({ tone: pw >= 3 ? "good" : "info", k: "Consistency", t: `${pw.toFixed(1)} posts per week · longest break ${Math.round(gap)} days`,
-      p: pw >= 3 ? "Good rhythm — regular posting keeps your audience warm." : "Accounts that post 3–5 times a week usually grow faster.", a: pw >= 3 ? "Keep it up; consistency beats bursts." : "Aim for at least 3 Reels a week; batch-create on one day." });
+      p: pw >= 3 ? "Good rhythm — regular posting keeps your audience warm." : "Accounts that post 3–5 times a week usually grow faster.", a: pw >= 3 ? "Keep it up; consistency beats bursts." : `Aim for at least 3 ${SRC().word}s a week; batch-create on one day.` });
   }
   return out;
 }
@@ -419,14 +439,15 @@ function overview() {
   const { cur, prev, days } = windowed();
   const V = sum(cur.map(p => p.views)), R = avg(cur.map(p => p.reach)), ER = sum(cur.map(p => p.inter)) / (sum(cur.map(p => p.reach)) || 1), W = avg(cur.filter(p => p.avg_watch_ms).map(p => p.avg_watch_ms));
   const pV = prev ? sum(prev.map(p => p.views)) : null, pR = prev ? avg(prev.map(p => p.reach)) : null, pER = prev && prev.length ? sum(prev.map(p => p.inter)) / (sum(prev.map(p => p.reach)) || 1) : null, pW = prev ? avg(prev.filter(p => p.avg_watch_ms).map(p => p.avg_watch_ms)) : null;
-  const fNow = S.data.followers.at(-1)?.followers, fc = followerChange(days);
+  const fNow = SRC().followers.at(-1)?.followers, fc = followerChange(days), fb = isFB();
+  const C = sum(cur.map(p => p.clicks)), pC = prev ? sum(prev.map(p => p.clicks)) : null;
   const best = [...cur].filter(p => p.views != null).sort((a, b) => b.views - a.views);
   const chg = pV ? (V - pV) / pV : null;
   const period = days ? `the last ${days} days` : "all time";
   const head = !cur.length ? `No posts in ${period}. Try a longer range.` :
-    `In ${period} you got <mark>${fmt(V)} views</mark> from ${cur.length} post${cur.length > 1 ? "s" : ""}${chg != null ? `, ${chg >= 0 ? "up" : "down"} ${Math.abs(chg * 100).toFixed(0)}% on the period before` : ""}.${best[0] ? ` Your best: “${esc((best[0].caption || "untitled").replace(/#[\p{L}\p{N}_]+/gu, "").trim().slice(0, 48))}” with ${fmt(best[0].views)}.` : ""}`;
+    `In ${period} you got <mark>${fmt(V)} views</mark> from ${cur.length} post${cur.length > 1 ? "s" : ""}${chg != null ? `, ${chg >= 0 ? "up" : "down"} ${Math.abs(chg * 100).toFixed(0)}% on the period before` : ""}.${best[0] ? ` Your best: “${esc(((best[0].caption || "").replace(/#[\p{L}\p{N}_]+/gu, "").trim() || best[0].caption || "untitled").slice(0, 48))}” with ${fmt(best[0].views)}.` : ""}`;
   // daily views by post date
-  const n = days || Math.max(7, Math.ceil((Date.now() - Math.min(...S.data.posts.map(p => +p.ts))) / DAY) + 1);
+  const n = days || Math.max(7, Math.ceil((Date.now() - Math.min(...SRC().posts.map(p => +p.ts))) / DAY) + 1);
   const byDay = []; for (let i = n - 1; i >= 0; i--) { const d = new Date(Date.now() - i * DAY); byDay.push({ key: d.toDateString(), d, v: 0, posts: [] }); }
   const idx = new Map(byDay.map((b, i) => [b.key, i]));
   cur.forEach(p => { const i = idx.get(p.ts.toDateString()); if (i != null) { byDay[i].v += p.views || 0; byDay[i].posts.push(p); } });
@@ -438,21 +459,23 @@ function overview() {
       <div class="card kpi"><div class="l">Views</div><div class="v num">${fmt(V)}</div><div class="d">${delta(V, pV)}</div></div>
       <div class="card kpi"><div class="l">Avg reach / post</div><div class="v num">${fmt(R)}</div><div class="d">${delta(R, pR)}</div></div>
       <div class="card kpi"><div class="l">Engagement rate</div><div class="v num">${pct(ER)}</div><div class="d">${delta(ER, pER)}</div></div>
-      <div class="card kpi"><div class="l">Avg watch time</div><div class="v num">${secs(W)}</div><div class="d">${delta(W, pW)}</div></div>
+      ${fb ? `<div class="card kpi"><div class="l">Link clicks</div><div class="v num">${fmt(C)}</div><div class="d">${delta(C, pC)}</div></div>`
+           : `<div class="card kpi"><div class="l">Avg watch time</div><div class="v num">${secs(W)}</div><div class="d">${delta(W, pW)}</div></div>`}
       <div class="card kpi"><div class="l">Followers</div><div class="v num">${fmt(fNow)}</div><div class="d">${fc == null ? `<span class="faint">tracking started</span>` : `<span class="delta ${fc > 0 ? "up" : fc < 0 ? "down" : "flat"}">${fc > 0 ? "▲ +" : fc < 0 ? "▼ " : "● "}${fc}</span> <span class="faint">${days ? `in ${days}d` : "total"}</span>`}</div></div>
     </div>
     <div class="card" style="margin-bottom:14px"><h2>Views by day posted</h2><div class="sub">Total views of the posts published each day · hover for details, click to open</div><div class="fig" id="fViews"></div></div>
     <div class="card" style="margin-bottom:14px"><h2>Key insights</h2><div class="sub">Found automatically in your data · patterns, not guarantees</div>
       ${ins.length ? `<div class="ins">${ins.map(insightHTML).join("")}</div>` : `<div class="empty">Not enough posts in this period to find patterns. Try 90D or All.</div>`}</div>
-    <div class="card"><h2>Top posts</h2><div class="sub">Compared with your typical post (median ${fmt(S.data.med)} views)</div>
+    <div class="card"><h2>Top posts</h2><div class="sub">Compared with your typical post (median ${fmt(SRC().med)} views)</div>
       <div class="toptiles">${best.slice(0, 3).map(p => `<button class="tile" data-id="${esc(p.id)}">${thumbHTML(p)}<div><div class="cap">${esc(p.caption || "(no caption)")}</div><div class="m num">${fmt(p.views)} views · ${pct(p.er)} eng.</div><div style="margin-top:6px">${badge(p.score, p.top)}</div></div></button>`).join("") || `<div class="empty">No posts yet.</div>`}</div></div>`;
   barsChart($("#fViews"), items, { click: d => d.posts[0] && openPost(d.posts.sort((a, b) => b.views - a.views)[0].id) });
 }
 
 function content() {
   const { cur } = windowed();
-  let list = cur.filter(p => (S.type === "all" || p.product_type === S.type) && (!S.q || (p.caption || "").toLowerCase().includes(S.q.toLowerCase())));
-  const key = { views: p => p.views, reach: p => p.reach, er: p => p.er, watch: p => p.avg_watch_ms, date: p => +p.ts, ssr: p => p.ssr }[S.sort];
+  const fb = isFB();
+  let list = cur.filter(p => (S.type === "all" || p.product_type === S.type || p.kind === S.type) && (!S.q || (p.caption || "").toLowerCase().includes(S.q.toLowerCase())));
+  const key = { views: p => p.views, reach: p => p.reach, er: p => p.er, watch: p => fb ? p.clicks : p.avg_watch_ms, date: p => +p.ts, ssr: p => p.ssr }[S.sort];
   list = [...list].sort((a, b) => (key(b) ?? -1) - (key(a) ?? -1));
   const tags = groupAvg(cur, p => p.tags).slice(0, 8), words = groupAvg(cur, p => p.words).filter(e => e.n < cur.length * 0.8).slice(0, 8);
   const fmts = groupAvg(cur, p => typeLabel(p), 1);
@@ -461,15 +484,15 @@ function content() {
     <div class="card" style="margin-bottom:14px">
       <div class="toolbar">
         <input id="q" type="search" placeholder="Search captions…" value="${esc(S.q)}" aria-label="Search captions">
-        <select id="type" aria-label="Post type"><option value="all">All types</option><option value="REELS">Reels</option><option value="FEED">Feed posts</option></select>
-        <select id="sort" aria-label="Sort by"><option value="views">Most views</option><option value="reach">Most reach</option><option value="er">Best engagement</option><option value="ssr">Most saves + shares</option><option value="watch">Longest watch time</option><option value="date">Newest</option></select>
+        <select id="type" aria-label="Post type"><option value="all">All types</option>${fb ? [...new Set(SRC().posts.map(p => p.kind))].map(k => `<option value="${esc(k)}">${esc(k)}</option>`).join("") : `<option value="REELS">Reels</option><option value="FEED">Feed posts</option>`}</select>
+        <select id="sort" aria-label="Sort by"><option value="views">Most views</option><option value="reach">Most reach</option><option value="er">Best engagement</option><option value="ssr">${fb ? "Most shares" : "Most saves + shares"}</option><option value="watch">${fb ? "Most link clicks" : "Longest watch time"}</option><option value="date">Newest</option></select>
         <span class="faint" style="font-size:13px">${list.length} posts</span>
       </div>
       <div class="plist">
-        <div class="prow head"><div></div><div>Post</div><div class="c">Views</div><div class="c">Reach</div><div class="c">Eng.</div><div class="c">Saves+Sh.</div><div class="c">Watch</div><div class="c">vs typical</div></div>
+        <div class="prow head"><div></div><div>Post</div><div class="c">Views</div><div class="c">Reach</div><div class="c">Eng.</div><div class="c">${fb ? "Shares" : "Saves+Sh."}</div><div class="c">${fb ? "Clicks" : "Watch"}</div><div class="c">vs typical</div></div>
         ${list.map(p => `<button class="prow" data-id="${esc(p.id)}">${thumbHTML(p)}<div class="info"><div class="cap">${esc(p.caption || "(no caption)")}</div><div class="dt">${typeLabel(p)} · ${dLong(p.ts)}</div></div>
           <div class="c"><span class="lab">Views</span>${fmt(p.views)}</div><div class="c"><span class="lab">Reach</span>${fmt(p.reach)}</div><div class="c"><span class="lab">Eng.</span>${pct(p.er)}</div>
-          <div class="c"><span class="lab">Saves+Sh.</span>${fmt((p.saves || 0) + (p.shares || 0))}</div><div class="c"><span class="lab">Watch</span>${secs(p.avg_watch_ms)}</div><div class="c bc">${badge(p.score, p.top)}</div></button>`).join("") || `<div class="empty">No posts match.</div>`}
+          <div class="c"><span class="lab">${fb ? "Shares" : "Saves+Sh."}</span>${fmt((p.saves || 0) + (p.shares || 0))}</div><div class="c"><span class="lab">${fb ? "Clicks" : "Watch"}</span>${fb ? fmt(p.clicks) : secs(p.avg_watch_ms)}</div><div class="c bc">${badge(p.score, p.top)}</div></button>`).join("") || `<div class="empty">No posts match.</div>`}
       </div>
     </div>
     <div class="grid g2">
@@ -489,8 +512,14 @@ function content() {
 
 function growth() {
   const { cur, days } = windowed();
-  const f = S.data.followers, daily = S.data.account_daily;
-  const fpts = f.filter(r => !days || new Date(r.date) >= Date.now() - days * DAY - DAY).map(r => ({ d: r.date, v: r.followers }));
+  const fb = isFB(), f = SRC().followers, daily = SRC().daily, inRange = r => !days || new Date(r.date) >= Date.now() - days * DAY - DAY;
+  let fpts = f.filter(inRange).map(r => ({ d: r.date, v: r.followers })), estimated = false;
+  const nf = daily.filter(r => r.new_follows != null);
+  if (fpts.length < 2 && nf.length >= 2 && f.length) { // rebuild the curve backwards from today's count and daily new follows
+    let v = f.at(-1).followers; const back = [];
+    for (let i = nf.length - 1; i >= 0; i--) { back.unshift({ d: nf[i].date, v: Math.max(0, v) }); v -= nf[i].new_follows; }
+    fpts = back.filter(r => inRange({ date: r.d })); estimated = true;
+  }
   const fc = followerChange(days), V = sum(cur.map(p => p.views)), Rc = sum(cur.map(p => p.reach)), I = sum(cur.map(p => p.inter)), F = sum(cur.map(p => p.follows));
   const gained = F || (fc != null && fc > 0 ? fc : 0);
   const funnel = [["Views", V], ["Accounts reached", Rc], ["Interactions", I], ["New followers", gained]];
@@ -498,113 +527,56 @@ function growth() {
   // posting calendar: last 12 weeks, columns = weeks, rows = Mon..Sun
   const weeks = 12, today = new Date(); today.setHours(0, 0, 0, 0);
   const start = new Date(today - ((today.getDay() + 6) % 7) * DAY - (weeks - 1) * 7 * DAY);
-  const counts = new Map(); S.data.posts.forEach(p => { const k = new Date(p.ts).toDateString(); counts.set(k, (counts.get(k) || 0) + 1); });
+  const counts = new Map(); SRC().posts.forEach(p => { const k = new Date(p.ts).toDateString(); counts.set(k, (counts.get(k) || 0) + 1); });
   let cal = ""; for (let i = 0; i < weeks * 7; i++) { const d = new Date(+start + i * DAY), c = counts.get(d.toDateString()) || 0, future = d > today;
     cal += `<div title="${d.toDateString()}: ${c} post${c === 1 ? "" : "s"}" style="background:${future ? "transparent" : c ? `var(--seq-${Math.min(6, 2 + c * 2)})` : "var(--seq-0)"}"></div>`; }
   const pw = perWeek(cur, days);
   const reachDaily = daily.filter(r => r.reach != null && (!days || new Date(r.date) >= Date.now() - days * DAY));
-  const newF = daily.filter(r => r.follower_change != null && (!days || new Date(r.date) >= Date.now() - days * DAY));
+  const newF = daily.filter(r => r.new_follows != null && (!days || new Date(r.date) >= Date.now() - days * DAY));
+  const visits = daily.filter(r => r.page_visits != null && (!days || new Date(r.date) >= Date.now() - days * DAY));
   $("#main").innerHTML = `
     <div class="kpis" style="grid-template-columns:repeat(auto-fit,minmax(170px,1fr))">
       <div class="card kpi"><div class="l">Followers</div><div class="v num">${fmt(f.at(-1)?.followers)}</div><div class="d faint">${fc == null ? "change shows after a few syncs" : `${fc >= 0 ? "+" : ""}${fc} ${days ? `in ${days}d` : "since tracking began"}`}</div></div>
       <div class="card kpi"><div class="l">Followers per 1K views</div><div class="v num">${V ? (gained / V * 1000).toFixed(1) : "—"}</div><div class="d faint">how well views turn into fans</div></div>
       <div class="card kpi"><div class="l">Posts per week</div><div class="v num">${pw.toFixed(1)}</div><div class="d faint">${days ? `last ${days} days` : "since your first post"} · aim for 3+</div></div>
-      <div class="card kpi"><div class="l">Saves + shares rate</div><div class="v num">${pct(sum(cur.map(p => (p.saves || 0) + (p.shares || 0))) / (Rc || 1), 2)}</div><div class="d faint">of accounts reached</div></div>
+      <div class="card kpi"><div class="l">${fb ? "Shares rate" : "Saves + shares rate"}</div><div class="v num">${pct(sum(cur.map(p => (p.saves || 0) + (p.shares || 0))) / (Rc || 1), 2)}</div><div class="d faint">of accounts reached</div></div>
     </div>
     <div class="grid g2">
-      <div class="card"><h2>Follower count</h2><div class="sub">One point per sync day</div><div class="fig sm" id="fFol"></div></div>
+      <div class="card"><h2>Follower count</h2><div class="sub">${estimated ? "Estimated from daily new follows" : "One point per sync day"}</div><div class="fig sm" id="fFol"></div></div>
       <div class="card"><h2>From views to followers</h2><div class="sub">How your audience narrows at each step (${days ? `last ${days} days` : "all time"})</div>
         <div class="rows" style="margin-top:8px">${funnel.map(([k, v], i) => `<div class="row" style="grid-template-columns:minmax(0,10em) minmax(0,1fr) auto"><div class="name">${k}</div><div class="track" style="height:20px"><div class="fill" style="width:${v ? Math.max(1, v / fmax * 100) : 0}%"></div></div><div class="val">${fmt(v)}${i ? ` · ${funnel[i - 1][1] ? pct(v / funnel[i - 1][1]) : "—"}` : ""}</div></div>`).join("")}</div>
-        <div class="faint" style="font-size:12px;margin-top:10px">${F ? "New followers = follows Instagram credits to these posts." : "New followers = change in your follower count."}</div></div>
+        <div class="faint" style="font-size:12px;margin-top:10px">${F ? "New followers = follows Instagram credits to these posts." : fb && nf.length ? "New followers = Facebook's daily new follows." : "New followers = change in your follower count."}</div></div>
     </div>
     <div class="grid g2">
       <div class="card"><h2>Posting calendar</h2><div class="sub">Last ${weeks} weeks · each square is a day (Mon at top)</div><div class="cal">${cal}</div>
         <div class="legend">Posts: <span class="sw" style="background:var(--seq-0)"></span> 0 <span class="sw" style="background:var(--seq-4)"></span> 1 <span class="sw" style="background:var(--seq-6)"></span> 2+</div></div>
-      <div class="card"><h2>Daily account reach</h2><div class="sub">Unique accounts that saw any of your content each day</div><div class="fig sm" id="fReach"></div>
-        ${newF.length ? `<h2 style="margin-top:18px">New followers per day</h2><div class="sub">From Instagram's daily follower metric</div><div class="fig sm" id="fNewF"></div>` : ""}</div>
+      <div class="card"><h2>Daily ${fb ? "page" : "account"} reach</h2><div class="sub">Unique accounts that saw any of your content each day</div><div class="fig sm" id="fReach"></div>
+        ${newF.length ? `<h2 style="margin-top:18px">New followers per day</h2><div class="sub">From ${SRC().name}'s daily follower metric</div><div class="fig sm" id="fNewF"></div>` : ""}
+        ${visits.length ? `<h2 style="margin-top:18px">Page visits per day</h2><div class="sub">People who opened your Facebook page</div><div class="fig sm" id="fVisits"></div>` : ""}</div>
     </div>`;
   lineChart($("#fFol"), fpts, "Followers");
   if (reachDaily.length) barsChart($("#fReach"), reachDaily.map(r => ({ v: r.reach, label: dShort(r.date), tip: `<div class="muted">${dShort(r.date)}</div>Reach <b>${fmt(r.reach)}</b>` })));
-  else $("#fReach").innerHTML = `<div class="empty">Instagram shares daily account reach for some accounts only (often 100+ followers). It will appear here automatically once available.</div>`;
-  if (newF.length) barsChart($("#fNewF"), newF.map(r => ({ v: r.follower_change, label: dShort(r.date), tip: `<div class="muted">${dShort(r.date)}</div>New followers <b>${r.follower_change}</b>` })));
-}
-
-// ---------- Facebook ----------
-function facebook() {
-  const fb = S.data.facebook || { pages: [], posts: [], daily: [], status: "" };
-  const { days } = windowed(), cutoff = days ? Date.now() - days * DAY : 0;
-  const latest = new Map(); fb.pages.forEach(r => latest.set(r.page_id, r));
-  const pages = [...latest.values()];
-  if (S.fbPage !== "all" && !latest.has(S.fbPage)) S.fbPage = "all";
-  const sel = r => S.fbPage === "all" || r.page_id === S.fbPage;
-  const posts = fb.posts.filter(sel).map(p => { const ts = new Date(p.created), v = p.views ?? p.video_views ?? null, inter = (p.reactions || 0) + (p.comments || 0) + (p.shares || 0);
-    return { ...p, ts, v, inter, er: p.reach >= 20 ? inter / p.reach : null }; }).filter(p => p.ts >= cutoff);
-  const daily = fb.daily.filter(sel).filter(r => !days || new Date(r.date) >= cutoff);
-  const hasViews = posts.some(p => p.v != null);
-  const need = fb.status.startsWith("missing:") ? fb.status.slice(8).split(",") : [];
-  const status = need.length ? `<div class="banner" style="margin:0 0 14px"><b>Facebook needs ${need.length > 1 ? "2 more permissions" : "1 more permission"}: ${need.map(esc).join(" and ")}.</b> ${need.includes("pages_read_user_content") ? "Without it, page posts can't be read." : "Posts work; views and reach need it."}
-      <ol class="steps"><li>Meta app → Use cases → Customize → Permissions → <b>Add</b> next to ${need.map(n => `<b>${esc(n)}</b>`).join(" and ")}.</li>
-      <li>Graph API Explorer → add ${need.map(n => `<b>${esc(n)}</b>`).join(" + ")} (keep the 5 you already have) → Generate Access Token → tick your page (<b>Plim Zoon</b>).</li>
-      <li>Token Debugger → Extend → update <b>IG_ACCESS_TOKEN</b> in GitHub → Run workflow.</li></ol></div>`
-    : fb.status ? `<div class="banner" style="margin:0 0 14px">${esc(fb.status)}</div>` : "";
-  if (!pages.length) { $("#main").innerHTML = status + `<div class="card empty">No Facebook Pages yet. When you generate the token, tick your page (Plim Zoon) in the popup, then run the sync.</div>`; return; }
-  const followers = sum(pages.filter(sel).map(r => r.followers));
-  const metric = hasViews ? "v" : "inter", mName = hasViews ? "views" : "interactions";
-  const n = days || 30, byDay = []; for (let i = n - 1; i >= 0; i--) { const d = new Date(Date.now() - i * DAY); byDay.push({ key: d.toDateString(), d, v: 0, posts: [] }); }
-  const idx = new Map(byDay.map((b, i) => [b.key, i]));
-  posts.forEach(p => { const i = idx.get(p.ts.toDateString()); if (i != null) { byDay[i].v += p[metric] || 0; byDay[i].posts.push(p); } });
-  const best = [...posts].sort((a, b) => (b[metric] || 0) - (a[metric] || 0));
-  const pageName = id => latest.get(id)?.name || "";
-  const fbThumb = p => /^https:\/\//.test(p.picture || "") ? `<div class="thumb"><img loading="lazy" src="${esc(p.picture)}" alt="" onerror="this.remove()"></div>` : `<div class="thumb">f</div>`;
-  const slot = groupAvg(posts.map(p => ({ ...p, views: p[metric] })), p => DAYS[(p.ts.getDay() + 6) % 7] + " " + BLOCKS[Math.floor(p.ts.getHours() / 4)])[0];
-  const avgM = avg(posts.map(p => p[metric]));
-  $("#main").innerHTML = status + `
-    ${pages.length > 1 ? `<div class="chips"><button class="chip" data-pg="all" aria-pressed="${S.fbPage === "all"}">All pages</button>${pages.map(r => `<button class="chip" data-pg="${esc(r.page_id)}" aria-pressed="${S.fbPage === r.page_id}">${esc(r.name)}</button>`).join("")}</div>` : ""}
-    <div class="kpis">
-      <div class="card kpi"><div class="l">Page followers</div><div class="v num">${fmt(followers)}</div><div class="d faint">${S.fbPage === "all" ? pages.length + " page" + (pages.length > 1 ? "s" : "") : esc(pageName(S.fbPage))}</div></div>
-      <div class="card kpi"><div class="l">Views</div><div class="v num">${hasViews ? fmt(sum(posts.map(p => p.v))) : "—"}</div><div class="d faint">${hasViews ? "from posts in range" : "needs read_insights"}</div></div>
-      <div class="card kpi"><div class="l">Interactions</div><div class="v num">${fmt(sum(posts.map(p => p.inter)))}</div><div class="d faint">reactions + comments + shares</div></div>
-      <div class="card kpi"><div class="l">Posts</div><div class="v num">${posts.length}</div><div class="d faint">${days ? `last ${days} days` : "all synced"}</div></div>
-      <div class="card kpi"><div class="l">Avg ${mName} / post</div><div class="v num">${fmt(avgM)}</div><div class="d faint">typical post</div></div>
-    </div>
-    <div class="card" style="margin-bottom:14px"><h2>${hasViews ? "Views" : "Interactions"} by day posted</h2><div class="sub">Hover for details, click to open the best post of that day</div><div class="fig" id="fbDay"></div></div>
-    ${best.length >= 3 || slot ? `<div class="card" style="margin-bottom:14px"><h2>Key insights</h2><div class="sub">Found automatically in your Facebook data</div><div class="ins">
-      ${best[0] && avgM ? insightHTML({ tone: "good", k: "Best post", t: `“${(best[0].message || "Untitled").slice(0, 60)}” got ${(best[0][metric] / avgM).toFixed(1)}× your average ${mName}`, p: `${fmt(best[0][metric])} ${mName} on ${pageName(best[0].page_id)}.`, a: "Re-use its topic, opening and format in your next posts." }) : ""}
-      ${slot && avgM && slot.avg >= avgM * 1.2 ? insightHTML({ tone: "info", k: "Timing", t: `${slot.k} is your strongest Facebook slot`, p: `${slot.n} posts there average ${fmt(slot.avg)} ${mName} (your local time).`, a: `Post important content around ${slot.k}.` }) : ""}
-      ${posts.length && sum(posts.map(p => p.shares)) / Math.max(1, sum(posts.map(p => p.inter))) < 0.05 ? insightHTML({ tone: "bad", k: "Shares", t: "Few shares on Facebook", p: "Shares carry posts to new audiences on Facebook more than likes do.", a: "Ask a question or end with “Share with a friend who…”." }) : ""}
-    </div></div>` : ""}
-    ${daily.length ? `<div class="card" style="margin-bottom:14px"><h2>Daily page activity</h2><div class="sub">${daily.some(r => r.views != null) ? "Views" : daily.some(r => r.reach != null) ? "Reach" : "Engagements"} per day across the selected page(s)</div><div class="fig sm" id="fbDaily"></div></div>` : ""}
-    <div class="card"><h2>Posts</h2><div class="sub">${posts.length} posts · click to open on Facebook</div><div class="plist">
-      <div class="prow head fbrow"><div></div><div>Post</div><div class="c">Views</div><div class="c">Reach</div><div class="c">Reactions</div><div class="c">Comments</div><div class="c">Shares</div><div></div></div>
-      ${[...posts].sort((a, b) => b.ts - a.ts).map(p => `<a class="prow fbrow" href="${esc(p.permalink)}" target="_blank" rel="noopener">${fbThumb(p)}<div class="info"><div class="cap">${esc(p.message || "(no text)")}</div><div class="dt">${esc(pageName(p.page_id))} · ${dLong(p.ts)}</div></div>
-        <div class="c"><span class="lab">Views</span>${fmt(p.v)}</div><div class="c"><span class="lab">Reach</span>${fmt(p.reach)}</div><div class="c"><span class="lab">Reactions</span>${fmt(p.reactions)}</div><div class="c"><span class="lab">Comments</span>${fmt(p.comments)}</div><div class="c"><span class="lab">Shares</span>${fmt(p.shares)}</div><div></div></a>`).join("") || `<div class="empty">No posts in this period.</div>`}
-    </div></div>`;
-  barsChart($("#fbDay"), byDay.map(b => ({ v: b.v, label: dShort(b.d), posts: b.posts, tip: `<div class="muted">${dShort(b.d)}</div>${b.posts.length ? `<b>${fmt(b.v)}</b> ${mName} · ${b.posts.length} post${b.posts.length > 1 ? "s" : ""}` : "No posts"}` })),
-    { click: d => { const p = d.posts.sort((a, b) => (b[metric] || 0) - (a[metric] || 0))[0]; if (p?.permalink) open(p.permalink, "_blank"); } });
-  if (daily.length) {
-    const k = daily.some(r => r.views != null) ? "views" : daily.some(r => r.reach != null) ? "reach" : "engagements";
-    const agg = new Map(); daily.forEach(r => agg.set(r.date, (agg.get(r.date) || 0) + (r[k] || 0)));
-    barsChart($("#fbDaily"), [...agg].sort().map(([d, v]) => ({ v, label: dShort(d), tip: `<div class="muted">${dShort(d)}</div>${k} <b>${fmt(v)}</b>` })));
-  }
-  document.querySelectorAll(".chip").forEach(c => c.onclick = () => { S.fbPage = c.dataset.pg; facebook(); });
+  else $("#fReach").innerHTML = `<div class="empty">${SRC().name} shares daily reach for some accounts only (often 100+ followers). It will appear here automatically once available.</div>`;
+  if (newF.length) barsChart($("#fNewF"), newF.map(r => ({ v: r.new_follows, label: dShort(r.date), tip: `<div class="muted">${dShort(r.date)}</div>New followers <b>${r.new_follows}</b>` })));
+  if (visits.length) barsChart($("#fVisits"), visits.map(r => ({ v: r.page_visits, label: dShort(r.date), tip: `<div class="muted">${dShort(r.date)}</div>Page visits <b>${fmt(r.page_visits)}</b>` })));
 }
 
 // ---------- post detail ----------
 function openPost(id) {
-  const p = S.data.posts.find(x => x.id === id); if (!p) return;
-  const all = S.data.posts, cmp = (v, arr, f = fmt) => { const m = median(arr); return v == null || !m ? "" : `${(v / m).toFixed(1)}× your typical (${f(m)})`; };
+  const p = SRC().posts.find(x => x.id === id); if (!p) return;
+  const fb = isFB(), all = SRC().posts, cmp = (v, arr, f = fmt) => { const m = median(arr); return v == null || !m ? "" : `${(v / m).toFixed(1)}× your typical (${f(m)})`; };
   const m = [
     ["Views", fmt(p.views), cmp(p.views, all.map(x => x.views))], ["Reach", fmt(p.reach), cmp(p.reach, all.map(x => x.reach))],
-    ["Engagement rate", pct(p.er), cmp(p.er, all.map(x => x.er), pct)], ["Likes", fmt(p.likes), ""], ["Comments", fmt(p.comments), ""],
-    ["Saves", fmt(p.saves), ""], ["Shares", fmt(p.shares), ""], ["Avg watch time", secs(p.avg_watch_ms), cmp(p.avg_watch_ms, all.map(x => x.avg_watch_ms), secs)],
-    ["Total watch time", p.total_watch_ms ? (p.total_watch_ms / 3.6e6 >= 1 ? (p.total_watch_ms / 3.6e6).toFixed(1) + " h" : Math.round(p.total_watch_ms / 6e4) + " min") : "—", ""],
+    ["Engagement rate", pct(p.er), cmp(p.er, all.map(x => x.er), pct)], [fb ? "Reactions" : "Likes", fmt(p.likes), ""], ["Comments", fmt(p.comments), ""],
+    ...(fb ? [["Shares", fmt(p.shares), ""], ["Link clicks", fmt(p.clicks), cmp(p.clicks, all.map(x => x.clicks))]] : [["Saves", fmt(p.saves), ""], ["Shares", fmt(p.shares), ""], ["Avg watch time", secs(p.avg_watch_ms), cmp(p.avg_watch_ms, all.map(x => x.avg_watch_ms), secs)],
+    ["Total watch time", p.total_watch_ms ? (p.total_watch_ms / 3.6e6 >= 1 ? (p.total_watch_ms / 3.6e6).toFixed(1) + " h" : Math.round(p.total_watch_ms / 6e4) + " min") : "—", ""]]),
   ];
   if (p.follows != null) m.push(["Follows from post", fmt(p.follows), ""]);
   if (p.profile_visits != null) m.push(["Profile visits", fmt(p.profile_visits), ""]);
   const dlg = $("#dlg");
   dlg.innerHTML = `<div class="md"><div class="hd">${thumbHTML(p)}<div><div style="margin-bottom:6px">${badge(p.score, p.top)}</div><div style="font-weight:700;font-size:15px">${esc(p.caption || "(no caption)")}</div><div class="muted" style="font-size:13px;margin-top:4px">${typeLabel(p)} · ${dLong(p.ts)}</div></div><button class="x" aria-label="Close">×</button></div>
     <div class="mgrid">${m.map(([l, v, c]) => `<div><div class="l">${l}</div><div class="v num">${v}</div><div class="c">${c}</div></div>`).join("")}</div>
-    <div style="margin-top:16px;display:flex;gap:8px;flex-wrap:wrap"><a class="btn primary" style="text-decoration:none" href="${esc(p.permalink)}" target="_blank" rel="noopener">Open on Instagram ↗</a></div></div>`;
+    <div style="margin-top:16px;display:flex;gap:8px;flex-wrap:wrap"><a class="btn primary" style="text-decoration:none" href="${esc(p.permalink)}" target="_blank" rel="noopener">Open on ${fb ? "Facebook" : "Instagram"} ↗</a></div></div>`;
   dlg.querySelector(".x").onclick = () => dlg.close();
   dlg.onclick = e => { if (e.target === dlg) dlg.close(); };
   dlg.showModal();
@@ -633,20 +605,24 @@ function render() {
   const sw = $("#swBtn"); sw.className = "swbtn " + (ig ? "fb" : "ig"); sw.innerHTML = ig ? ICON.fb(24) : ICON.ig(20);
   sw.title = sw.ariaLabel = ig ? "Switch to Facebook" : "Switch to Instagram";
   $("#csvBtn").hidden = !ig;
-  document.querySelector(".tabs").hidden = !ig;
+  document.querySelector(".tabs").hidden = false;
   const next = (() => { const n = new Date(); for (let i = 0; i < 3; i++) for (const h of [3, 15]) { const t = new Date(Date.UTC(n.getUTCFullYear(), n.getUTCMonth(), n.getUTCDate() + i, h, 47)); if (t > n) return t; } })();
   const counts = ig ? (u ? `${fmt(u.followers)} followers · ${fmt(u.media_count)} posts · ` : "") : (fbp ? `${fmt(fbp.followers)} followers · ${d.facebook.posts.length} posts synced · ` : "");
   $("#umeta").innerHTML = `${counts}Updated ${d.last_sync ? esc(dLong(d.last_sync)) : "never"} · next ≈ ${next.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" })}`;
   const exp = +d.token_expires ? new Date(+d.token_expires * 1000) : null, daysLeft = exp ? Math.floor((exp - Date.now()) / DAY) : null;
   if (exp) $("#umeta").innerHTML += ` · token valid until ${esc(exp.toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" }))}`;
   $("#banner").innerHTML = (daysLeft != null && daysLeft <= 7 ? `<div class="banner"><b>Your token ${daysLeft < 0 ? "has expired" : `expires in ${daysLeft} day${daysLeft === 1 ? "" : "s"}`}.</b> Make a new one (Graph API Explorer → Extend in Token Debugger → update the GitHub secret).</div>` : "") + (d.mode === "demo" ? `<div class="banner"><b>Demo data.</b> These numbers are simulated. Add your token as the <code>IG_ACCESS_TOKEN</code> secret in GitHub, then press “Refresh data”.</div>` : "");
-  if (!ig) return facebook();
+  if (!ig) {
+    const need = (d.fbs.status || "").startsWith("missing:") ? d.fbs.status.slice(8).split(",") : [];
+    if (need.length) $("#banner").innerHTML += `<div class="banner"><b>Facebook needs ${need.map(esc).join(" and ")}.</b> Add it in your Meta app (Use cases → Manage everything on your Page → Permissions), make a new token in Graph API Explorer, extend it in Token Debugger and update the GitHub secret.</div>`;
+    else if (d.fbs.status) $("#banner").innerHTML += `<div class="banner">${esc(d.fbs.status)}</div>`;
+  }
   document.querySelectorAll(".tab").forEach(t => t.setAttribute("aria-selected", t.dataset.t === S.tab));
-  if (!d.posts.length) { $("#main").innerHTML = `<div class="card empty">No data yet. Press “Refresh data” and reload in a minute.</div>`; return; }
+  if (!SRC().posts.length) { $("#main").innerHTML = `<div class="card empty">No data yet. Press “Refresh data” and reload in a minute.</div>`; return; }
   (({ overview, content, growth })[S.tab] || overview)();
   scrollTo(0, 0);
 }
-function route() { const h = location.hash.slice(1); S.platform = h === "instagram" ? "ig" : h === "facebook" ? "fb" : null; if (S.data) render(); }
+function route() { if ($("#dlg").open) $("#dlg").close(); const h = location.hash.slice(1), p = h === "instagram" ? "ig" : h === "facebook" ? "fb" : null; if (p !== S.platform) { S.type = "all"; S.q = ""; } S.platform = p; if (S.data) render(); }
 addEventListener("hashchange", route);
 $("#av").onclick = () => { history.pushState("", "", location.pathname + location.search); route(); };
 $("#swBtn").onclick = () => { location.hash = S.platform === "ig" ? "facebook" : "instagram"; };
