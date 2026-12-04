@@ -1,0 +1,341 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Instagram Analytics</title>
+<style>
+.viz-root {
+  color-scheme: light;
+  --page: #f6f6f4; --surface-1: #ffffff; --border: #e4e4e0;
+  --text-primary: #191919; --text-secondary: #666666; --grid: #ececec;
+  --series-1: #257de0; --series-1-hover: #1b64be;
+  --seq-0: #f3f6fa; --seq-1: #cce3fd; --seq-2: #9dc8f7; --seq-3: #6aabf1; --seq-4: #338ced; --seq-5: #2370cd; --seq-6: #0f4a96;
+  --good: #006c10; --critical: #dc3c3d; --banner: #fff4d6;
+}
+@media (prefers-color-scheme: dark) {
+  :root:where(:not([data-theme="light"])) .viz-root {
+    color-scheme: dark;
+    --page: #111111; --surface-1: #191919; --border: #2c2c2c;
+    --text-primary: #efefef; --text-secondary: #9c9c9c; --grid: #2a2a2a;
+    --series-1: #338ced; --series-1-hover: #6aabf1;
+    --seq-0: #222426; --seq-1: #0e3d7e; --seq-2: #1757ac; --seq-3: #2370cd; --seq-4: #338ced; --seq-5: #6aabf1; --seq-6: #9dc8f7;
+    --good: #0aac23; --critical: #eb6263; --banner: #3a3010;
+  }
+}
+* { box-sizing: border-box; }
+body { margin: 0; font: 14px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; }
+.viz-root { background: var(--page); color: var(--text-primary); min-height: 100vh; padding: 24px; }
+.wrap { max-width: 1200px; margin: 0 auto; }
+header { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-bottom: 16px; }
+h1 { font-size: 20px; margin: 0; }
+.muted { color: var(--text-secondary); }
+.spacer { flex: 1; }
+.controls { display: flex; gap: 8px; flex-wrap: wrap; }
+.seg { display: inline-flex; border: 1px solid var(--border); border-radius: 8px; overflow: hidden; background: var(--surface-1); }
+.seg button { border: 0; background: none; color: var(--text-secondary); padding: 6px 12px; cursor: pointer; font: inherit; }
+.seg button[aria-pressed="true"] { background: var(--series-1); color: #fff; }
+.btn { border: 1px solid var(--border); background: var(--surface-1); color: var(--text-primary); padding: 6px 14px; border-radius: 8px; cursor: pointer; font: inherit; }
+.banner { background: var(--banner); border-radius: 8px; padding: 8px 12px; margin-bottom: 16px; }
+.kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; margin-bottom: 16px; }
+.card { background: var(--surface-1); border: 1px solid var(--border); border-radius: 12px; padding: 16px; }
+.kpi .label { color: var(--text-secondary); font-size: 13px; }
+.kpi .value { font-size: 28px; font-weight: 600; margin-top: 4px; font-variant-numeric: tabular-nums; }
+.kpi .delta { font-size: 13px; margin-top: 2px; }
+.up { color: var(--good); } .down { color: var(--critical); }
+.grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 12px; }
+@media (max-width: 860px) { .grid2 { grid-template-columns: 1fr; } }
+.card h2 { font-size: 15px; margin: 0 0 2px; }
+.card .sub { color: var(--text-secondary); font-size: 12px; margin-bottom: 8px; }
+.full { margin-bottom: 12px; }
+svg { display: block; width: 100%; height: auto; overflow: visible; }
+svg text { fill: var(--text-secondary); font-size: 11px; }
+.gridline { stroke: var(--grid); stroke-width: 1; }
+.bar { fill: var(--series-1); }
+.bar.hot { fill: var(--series-1-hover); }
+.line { fill: none; stroke: var(--series-1); stroke-width: 2; }
+.cross { stroke: var(--text-secondary); stroke-width: 1; stroke-dasharray: 3 3; }
+.dot { fill: var(--series-1); stroke: var(--surface-1); stroke-width: 2; }
+.cell { stroke: var(--surface-1); stroke-width: 2; }
+.cell.hot { stroke: var(--text-primary); }
+#tip { position: fixed; pointer-events: none; background: var(--surface-1); color: var(--text-primary); border: 1px solid var(--border);
+  border-radius: 8px; padding: 8px 10px; font-size: 12px; box-shadow: 0 4px 16px rgba(0,0,0,.15); max-width: 260px; display: none; z-index: 10; }
+#tip b { font-variant-numeric: tabular-nums; }
+table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+th, td { text-align: right; padding: 8px; border-bottom: 1px solid var(--border); white-space: nowrap; }
+th:first-child, td:first-child, th:nth-child(2), td:nth-child(2) { text-align: left; }
+td:first-child { white-space: normal; max-width: 320px; }
+th { color: var(--text-secondary); font-weight: 500; cursor: pointer; user-select: none; }
+th[aria-sort] { color: var(--text-primary); }
+a { color: var(--series-1); }
+.legend-scale { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--text-secondary); margin-top: 8px; }
+.legend-scale span.sw { width: 18px; height: 10px; border-radius: 2px; display: inline-block; }
+.empty { text-align: center; padding: 60px 20px; }
+</style>
+</head>
+<body>
+<div class="viz-root">
+<div class="wrap">
+  <header>
+    <div>
+      <h1 id="title">Instagram Analytics</h1>
+      <div class="muted" id="lastSync"></div>
+    </div>
+    <div class="spacer"></div>
+    <div class="controls">
+      <div class="seg" id="rangeSeg" role="group" aria-label="Date range">
+        <button data-v="30">30 days</button><button data-v="90" aria-pressed="true">90 days</button><button data-v="all">All</button>
+      </div>
+      <div class="seg" id="typeSeg" role="group" aria-label="Post type">
+        <button data-v="all" aria-pressed="true">All posts</button><button data-v="REELS">Reels</button><button data-v="FEED">Feed</button>
+      </div>
+      <button class="btn" id="syncBtn">Sync now</button>
+    </div>
+  </header>
+  <div id="banner"></div>
+  <div id="main"></div>
+</div>
+<div id="tip" role="tooltip"></div>
+</div>
+
+<script>
+const state = { data: null, range: "90", type: "all", sort: { key: "views", dir: -1 } };
+const $ = s => document.querySelector(s);
+const fmt = n => n == null ? "—" : n >= 1e6 ? (n / 1e6).toFixed(1) + "M" : n >= 1e4 ? (n / 1e3).toFixed(1) + "K" : Math.round(n).toLocaleString();
+const pct = n => n == null ? "—" : (n * 100).toFixed(1) + "%";
+const secs = ms => ms == null ? "—" : (ms / 1000).toFixed(1) + "s";
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const avg = a => { const v = a.filter(x => x != null); return v.length ? v.reduce((s, x) => s + x, 0) / v.length : null; };
+const sum = a => a.reduce((s, x) => s + (x || 0), 0);
+const dateStr = iso => new Date(iso).toLocaleDateString(undefined, { day: "numeric", month: "short" });
+const typeLabel = p => p.product_type === "REELS" ? "Reel" : p.media_type === "CAROUSEL_ALBUM" ? "Carousel" : p.media_type === "VIDEO" ? "Video" : "Image";
+
+// ---------- tooltip ----------
+const tip = $("#tip");
+function showTip(html, ev) {
+  tip.innerHTML = html; tip.style.display = "block";
+  const r = tip.getBoundingClientRect();
+  let x = ev.clientX + 14, y = ev.clientY + 14;
+  if (x + r.width > innerWidth - 8) x = ev.clientX - r.width - 14;
+  if (y + r.height > innerHeight - 8) y = ev.clientY - r.height - 14;
+  tip.style.left = x + "px"; tip.style.top = y + "px";
+}
+const hideTip = () => tip.style.display = "none";
+
+// ---------- data filtering ----------
+function filtered() {
+  const { posts, followers } = state.data;
+  const cutoff = state.range === "all" ? 0 : Date.now() - Number(state.range) * 864e5;
+  return {
+    posts: posts.filter(p => new Date(p.timestamp) >= cutoff && (state.type === "all" || p.product_type === state.type)),
+    followers: followers.filter(f => new Date(f.date) >= cutoff - 864e5),
+  };
+}
+
+// ---------- charts ----------
+function niceMax(v) { if (!v) return 1; const p = 10 ** Math.floor(Math.log10(v)); return Math.ceil(v / p / (v / p > 5 ? 2 : 1)) * p * (v / p > 5 ? 2 : 1); }
+
+function yAxis(W, H, M, max, ticks = 4) {
+  let s = "";
+  for (let i = 0; i <= ticks; i++) {
+    const v = max * i / ticks, y = H - M.b - (H - M.t - M.b) * i / ticks;
+    s += `<line class="gridline" x1="${M.l}" x2="${W - M.r}" y1="${y}" y2="${y}"/><text x="${M.l - 6}" y="${y + 4}" text-anchor="end">${fmt(v)}</text>`;
+  }
+  return s;
+}
+
+function barRect(x, y, w, h) { // 4px rounded top, square at baseline
+  const r = Math.min(4, w / 2, h);
+  return `M${x},${y + h}V${y + r}Q${x},${y} ${x + r},${y}H${x + w - r}Q${x + w},${y} ${x + w},${y + r}V${y + h}Z`;
+}
+
+function viewsChart(el, posts) {
+  const W = 1100, H = 280, M = { t: 10, r: 10, b: 28, l: 48 };
+  const data = posts.filter(p => p.views != null);
+  if (!data.length) { el.innerHTML = `<p class="muted">No view data yet.</p>`; return; }
+  const max = niceMax(Math.max(...data.map(p => p.views)));
+  const iw = W - M.l - M.r, ih = H - M.t - M.b, step = iw / data.length, bw = Math.max(2, Math.min(28, step - 2));
+  let s = yAxis(W, H, M, max);
+  const labelEvery = Math.ceil(data.length / 10);
+  data.forEach((p, i) => {
+    const h = Math.max(1, p.views / max * ih), x = M.l + i * step + (step - bw) / 2, y = M.t + ih - h;
+    s += `<path class="bar" data-i="${i}" d="${barRect(x, y, bw, h)}"/>`;
+    s += `<rect data-i="${i}" x="${M.l + i * step}" y="${M.t}" width="${step}" height="${ih}" fill="transparent" style="cursor:pointer"/>`;
+    if (i % labelEvery === 0) s += `<text x="${x + bw / 2}" y="${H - 8}" text-anchor="middle">${dateStr(p.timestamp)}</text>`;
+  });
+  el.innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Views per post">${s}</svg>`;
+  const svg = el.querySelector("svg");
+  svg.addEventListener("mousemove", ev => {
+    const i = ev.target.dataset.i; svg.querySelectorAll(".bar").forEach(b => b.classList.toggle("hot", b.dataset.i === i));
+    if (i == null) return hideTip();
+    const p = data[i];
+    showTip(`<div class="muted">${dateStr(p.timestamp)} · ${typeLabel(p)}</div><div>${esc((p.caption || "").slice(0, 80))}</div>
+      <div>Views <b>${fmt(p.views)}</b> · Reach <b>${fmt(p.reach)}</b></div><div>Engagement <b>${pct(p.engagement_rate)}</b></div>`, ev);
+  });
+  svg.addEventListener("mouseleave", () => { hideTip(); svg.querySelectorAll(".bar").forEach(b => b.classList.remove("hot")); });
+  svg.addEventListener("click", ev => { const i = ev.target.dataset.i; if (i != null && data[i].permalink) open(data[i].permalink, "_blank"); });
+}
+
+function followersChart(el, rows) {
+  const W = 540, H = 240, M = { t: 10, r: 12, b: 28, l: 48 };
+  if (rows.length < 2) { el.innerHTML = `<p class="muted">Follower history builds up as you sync daily.</p>`; return; }
+  const vals = rows.map(r => r.followers), lo = Math.min(...vals), hi = Math.max(...vals);
+  const pad = Math.max(1, (hi - lo) * 0.1), min = Math.max(0, Math.floor((lo - pad) / 10) * 10), max = Math.ceil((hi + pad) / 10) * 10;
+  const iw = W - M.l - M.r, ih = H - M.t - M.b;
+  const X = i => M.l + i / (rows.length - 1) * iw, Y = v => M.t + ih - (v - min) / (max - min) * ih;
+  let s = "";
+  for (let i = 0; i <= 4; i++) { const v = min + (max - min) * i / 4, y = Y(v); s += `<line class="gridline" x1="${M.l}" x2="${W - M.r}" y1="${y}" y2="${y}"/><text x="${M.l - 6}" y="${y + 4}" text-anchor="end">${fmt(v)}</text>`; }
+  [0, Math.floor(rows.length / 2), rows.length - 1].forEach(i => s += `<text x="${X(i)}" y="${H - 8}" text-anchor="${i === 0 ? "start" : i === rows.length - 1 ? "end" : "middle"}">${dateStr(rows[i].date)}</text>`);
+  s += `<path class="line" d="${rows.map((r, i) => (i ? "L" : "M") + X(i) + "," + Y(r.followers)).join("")}"/>`;
+  s += `<line class="cross" id="fx" y1="${M.t}" y2="${M.t + ih}" style="display:none"/><circle class="dot" id="fd" r="5" style="display:none"/>`;
+  s += `<rect x="${M.l}" y="${M.t}" width="${iw}" height="${ih}" fill="transparent"/>`;
+  el.innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Followers over time">${s}</svg>`;
+  const svg = el.querySelector("svg"), fx = svg.querySelector("#fx"), fd = svg.querySelector("#fd");
+  svg.addEventListener("mousemove", ev => {
+    const pt = svg.createSVGPoint(); pt.x = ev.clientX; pt.y = ev.clientY;
+    const loc = pt.matrixTransform(svg.getScreenCTM().inverse());
+    const i = Math.max(0, Math.min(rows.length - 1, Math.round((loc.x - M.l) / iw * (rows.length - 1))));
+    const x = X(i), y = Y(rows[i].followers);
+    fx.setAttribute("x1", x); fx.setAttribute("x2", x); fx.style.display = ""; fd.setAttribute("cx", x); fd.setAttribute("cy", y); fd.style.display = "";
+    showTip(`<div class="muted">${dateStr(rows[i].date)}</div>Followers <b>${rows[i].followers.toLocaleString()}</b>`, ev);
+  });
+  svg.addEventListener("mouseleave", () => { hideTip(); fx.style.display = fd.style.display = "none"; });
+}
+
+function heatmap(el, posts) {
+  const days = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"], blocks = ["12–4a", "4–8a", "8–12p", "12–4p", "4–8p", "8–12a"];
+  const cells = days.map(() => blocks.map(() => []));
+  posts.forEach(p => { if (p.views == null) return; const d = new Date(p.timestamp); cells[(d.getDay() + 6) % 7][Math.floor(d.getHours() / 4)].push(p.views); });
+  const avgs = cells.map(r => r.map(c => c.length ? avg(c) : null)), max = Math.max(1, ...avgs.flat().filter(v => v != null));
+  const W = 540, H = 250, M = { t: 6, r: 4, b: 22, l: 40 }, cw = (W - M.l - M.r) / blocks.length, ch = (H - M.t - M.b) / 7;
+  const shade = v => v == null ? "var(--seq-0)" : `var(--seq-${1 + Math.min(5, Math.floor(v / max * 5.999))})`;
+  let s = "";
+  days.forEach((d, r) => {
+    s += `<text x="${M.l - 6}" y="${M.t + r * ch + ch / 2 + 4}" text-anchor="end">${d}</text>`;
+    blocks.forEach((b, c) => s += `<rect class="cell" data-r="${r}" data-c="${c}" x="${M.l + c * cw}" y="${M.t + r * ch}" width="${cw}" height="${ch}" rx="4" fill="${shade(avgs[r][c])}"/>`);
+  });
+  blocks.forEach((b, c) => s += `<text x="${M.l + c * cw + cw / 2}" y="${H - 6}" text-anchor="middle">${b}</text>`);
+  const steps = [1, 2, 3, 4, 5, 6].map(i => `<span class="sw" style="background:var(--seq-${i})"></span>`).join("");
+  el.innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Average views by day and time">${s}</svg>
+    <div class="legend-scale">Avg views: low ${steps} high <span class="sw" style="background:var(--seq-0);margin-left:12px"></span> no posts</div>`;
+  const svg = el.querySelector("svg");
+  svg.addEventListener("mousemove", ev => {
+    const t = ev.target; svg.querySelectorAll(".cell").forEach(c => c.classList.toggle("hot", c === t));
+    if (!t.dataset.r) return hideTip();
+    const n = cells[t.dataset.r][t.dataset.c].length;
+    showTip(`<div class="muted">${days[t.dataset.r]} ${blocks[t.dataset.c]}</div>${n ? `Avg views <b>${fmt(avgs[t.dataset.r][t.dataset.c])}</b><br>${n} post${n > 1 ? "s" : ""}` : "No posts in this slot"}`, ev);
+  });
+  svg.addEventListener("mouseleave", () => { hideTip(); svg.querySelectorAll(".cell").forEach(c => c.classList.remove("hot")); });
+}
+
+function formatChart(el, posts) {
+  const groups = {};
+  posts.forEach(p => (groups[typeLabel(p)] ??= []).push(p));
+  const rows = Object.entries(groups).map(([k, ps]) => ({ k, n: ps.length, views: avg(ps.map(p => p.views)), er: avg(ps.map(p => p.engagement_rate)) }))
+    .filter(r => r.views != null).sort((a, b) => b.views - a.views);
+  if (!rows.length) { el.innerHTML = `<p class="muted">No data.</p>`; return; }
+  const W = 540, rh = 44, H = rows.length * rh + 4, L = 80, R = 150, max = Math.max(...rows.map(r => r.views));
+  let s = "";
+  rows.forEach((r, i) => {
+    const w = Math.max(2, r.views / max * (W - L - R)), y = i * rh + 8, h = 24;
+    s += `<text x="0" y="${y + 16}" style="fill:var(--text-primary);font-size:13px">${r.k}</text>`;
+    s += `<path class="bar" data-i="${i}" d="M${L},${y}H${L + w - 4}Q${L + w},${y} ${L + w},${y + 4}V${y + h - 4}Q${L + w},${y + h} ${L + w - 4},${y + h}H${L}Z"/>`;
+    s += `<text x="${L + w + 8}" y="${y + 16}" style="fill:var(--text-primary);font-size:12px">${fmt(r.views)} views · ${pct(r.er)} eng.</text>`;
+    s += `<rect data-i="${i}" x="0" y="${i * rh}" width="${W}" height="${rh}" fill="transparent"/>`;
+  });
+  el.innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Average views by format">${s}</svg>`;
+  const svg = el.querySelector("svg");
+  svg.addEventListener("mousemove", ev => {
+    const i = ev.target.dataset.i; svg.querySelectorAll(".bar").forEach(b => b.classList.toggle("hot", b.dataset.i === i));
+    if (i == null) return hideTip(); const r = rows[i];
+    showTip(`<b>${r.k}</b> · ${r.n} posts<br>Avg views <b>${fmt(r.views)}</b><br>Avg engagement <b>${pct(r.er)}</b>`, ev);
+  });
+  svg.addEventListener("mouseleave", () => { hideTip(); svg.querySelectorAll(".bar").forEach(b => b.classList.remove("hot")); });
+}
+
+// ---------- table ----------
+const COLS = [
+  ["caption", "Post"], ["type", "Type"], ["timestamp", "Date"], ["views", "Views"], ["reach", "Reach"],
+  ["likes", "Likes"], ["comments", "Comments"], ["saves", "Saves"], ["shares", "Shares"], ["avg_watch_ms", "Avg watch"], ["engagement_rate", "Eng. rate"],
+];
+function table(el, posts) {
+  const { key, dir } = state.sort;
+  const rows = posts.map(p => ({ ...p, type: typeLabel(p) })).sort((a, b) => {
+    const x = a[key], y = b[key]; if (x == null) return 1; if (y == null) return -1;
+    return (x > y ? 1 : x < y ? -1 : 0) * dir;
+  }).slice(0, 25);
+  const cell = (p, k) => k === "caption" ? `<a href="${esc(p.permalink)}" target="_blank" rel="noopener">${esc((p.caption || "(no caption)").slice(0, 70))}</a>`
+    : k === "timestamp" ? dateStr(p.timestamp) : k === "engagement_rate" ? pct(p[k]) : k === "avg_watch_ms" ? secs(p[k]) : k === "type" ? p.type : fmt(p[k]);
+  el.innerHTML = `<table><thead><tr>${COLS.map(([k, l]) => `<th data-k="${k}" ${k === key ? `aria-sort="${dir > 0 ? "ascending" : "descending"}"` : ""}>${l}${k === key ? (dir > 0 ? " ↑" : " ↓") : ""}</th>`).join("")}</tr></thead>
+    <tbody>${rows.map(p => `<tr>${COLS.map(([k]) => `<td>${cell(p, k)}</td>`).join("")}</tr>`).join("")}</tbody></table>`;
+  el.querySelectorAll("th").forEach(th => th.onclick = () => {
+    const k = th.dataset.k; state.sort = { key: k, dir: state.sort.key === k ? -state.sort.dir : -1 }; table(el, posts);
+  });
+}
+
+// ---------- render ----------
+function render() {
+  const d = state.data, main = $("#main");
+  $("#banner").innerHTML = d.mode === "demo" ? `<div class="banner"><b>Demo data</b>: these numbers are simulated. Add your Instagram token as the <code>IG_ACCESS_TOKEN</code> secret in GitHub, then press "Sync now" → "Run workflow".</div>` : "";
+  const uname = d.followers.at(-1)?.username;
+  $("#title").textContent = uname ? `@${uname}` : "Instagram Analytics";
+  $("#lastSync").textContent = d.last_sync ? `Last synced ${new Date(d.last_sync).toLocaleString()}` : "Not synced yet";
+  if (!d.posts.length) { main.innerHTML = `<div class="card empty"><h2>No data yet</h2><p class="muted">Press "Sync now" to fetch your data, then reload in a minute.</p></div>`; return; }
+
+  const { posts, followers } = filtered();
+  const fNow = followers.at(-1)?.followers, fStart = followers[0]?.followers, fDelta = fNow != null && fStart != null ? fNow - fStart : null;
+  const reels = posts.filter(p => p.product_type === "REELS");
+  const delta = fDelta == null ? "" : `<div class="delta ${fDelta >= 0 ? "up" : "down"}">${fDelta >= 0 ? "▲ +" : "▼ "}${fDelta.toLocaleString()} in range</div>`;
+  const best = [...posts].filter(p => p.views != null).sort((a, b) => b.views - a.views)[0];
+
+  main.innerHTML = `
+    <div class="kpis">
+      <div class="card kpi"><div class="label">Followers</div><div class="value">${fmt(fNow)}</div>${delta}</div>
+      <div class="card kpi"><div class="label">Total views · ${posts.length} posts</div><div class="value">${fmt(sum(posts.map(p => p.views)))}</div></div>
+      <div class="card kpi"><div class="label">Avg reach per post</div><div class="value">${fmt(avg(posts.map(p => p.reach)))}</div></div>
+      <div class="card kpi"><div class="label">Avg engagement rate</div><div class="value">${pct(avg(posts.map(p => p.engagement_rate)))}</div></div>
+      <div class="card kpi"><div class="label">Avg Reel watch time</div><div class="value">${secs(avg(reels.map(p => p.avg_watch_ms)))}</div></div>
+    </div>
+    <div class="card full"><h2>Views per post</h2><div class="sub">Hover for details · click a bar to open the post${best ? ` · best: “${esc((best.caption || "").slice(0, 40))}” (${fmt(best.views)})` : ""}</div><div id="c-views"></div></div>
+    <div class="grid2">
+      <div class="card"><h2>Best time to post</h2><div class="sub">Average views by day and time you posted (your local time)</div><div id="c-heat"></div></div>
+      <div class="card"><h2>Which format works best</h2><div class="sub">Average views per post, by format</div><div id="c-format"></div>
+        <h2 style="margin-top:20px">Followers</h2><div class="sub">Grows one point per daily sync</div><div id="c-followers"></div></div>
+    </div>
+    <div class="card full"><h2>Top posts</h2><div class="sub">Click a column to sort · engagement = (likes + comments + saves + shares) ÷ reach</div><div id="c-table" style="overflow-x:auto"></div></div>`;
+  viewsChart($("#c-views"), posts);
+  heatmap($("#c-heat"), posts);
+  formatChart($("#c-format"), posts);
+  followersChart($("#c-followers"), followers);
+  table($("#c-table"), posts);
+}
+
+function bindSeg(id, key) {
+  $(id).addEventListener("click", e => {
+    const b = e.target.closest("button"); if (!b) return;
+    state[key] = b.dataset.v; $(id).querySelectorAll("button").forEach(x => x.setAttribute("aria-pressed", x === b)); render();
+  });
+}
+bindSeg("#rangeSeg", "range"); bindSeg("#typeSeg", "type");
+
+// On GitHub Pages there is no server: "Sync now" opens the GitHub Action's "Run workflow" page.
+const onPages = location.hostname.endsWith("github.io");
+if (onPages) {
+  const owner = location.hostname.split(".")[0], repo = location.pathname.split("/")[1];
+  $("#syncBtn").onclick = () => open(`https://github.com/${owner}/${repo}/actions/workflows/sync.yml`, "_blank");
+} else
+$("#syncBtn").onclick = async () => {
+  const b = $("#syncBtn"); b.disabled = true; b.textContent = "Syncing…";
+  try {
+    const r = await fetch("/api/sync", { method: "POST" });
+    if (!r.ok) throw new Error((await r.json()).detail || r.statusText);
+    await load();
+  } catch (e) { alert("Sync failed: " + e.message); }
+  b.disabled = false; b.textContent = "Sync now";
+};
+
+async function load() { state.data = await (await fetch("data.json", { cache: "no-store" })).json(); render(); }
+load();
+</script>
+</body>
+</html>
