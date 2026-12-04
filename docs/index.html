@@ -526,10 +526,10 @@ function facebook() {
   const need = fb.status.startsWith("missing:") ? fb.status.slice(8).split(",") : [];
   const status = need.length ? `<div class="banner" style="margin:0 0 14px"><b>Facebook needs ${need.length > 1 ? "2 more permissions" : "1 more permission"}: ${need.map(esc).join(" and ")}.</b> ${need.includes("pages_read_user_content") ? "Without it, page posts can't be read." : "Posts work; views and reach need it."}
       <ol class="steps"><li>Meta app → Use cases → Customize → Permissions → <b>Add</b> next to ${need.map(n => `<b>${esc(n)}</b>`).join(" and ")}.</li>
-      <li>Graph API Explorer → add ${need.map(n => `<b>${esc(n)}</b>`).join(" + ")} (keep the 5 you already have) → Generate Access Token → tick <b>Plim Zoon</b> and <b>Factory Secrets</b>.</li>
+      <li>Graph API Explorer → add ${need.map(n => `<b>${esc(n)}</b>`).join(" + ")} (keep the 5 you already have) → Generate Access Token → tick your page (<b>Plim Zoon</b>).</li>
       <li>Token Debugger → Extend → update <b>IG_ACCESS_TOKEN</b> in GitHub → Run workflow.</li></ol></div>`
     : fb.status ? `<div class="banner" style="margin:0 0 14px">${esc(fb.status)}</div>` : "";
-  if (!pages.length) { $("#main").innerHTML = status + `<div class="card empty">No Facebook Pages yet. When you generate the token, tick your pages (Plim Zoon, Factory Secrets) in the popup, then run the sync.</div>`; return; }
+  if (!pages.length) { $("#main").innerHTML = status + `<div class="card empty">No Facebook Pages yet. When you generate the token, tick your page (Plim Zoon) in the popup, then run the sync.</div>`; return; }
   const followers = sum(pages.filter(sel).map(r => r.followers));
   const metric = hasViews ? "v" : "inter", mName = hasViews ? "views" : "interactions";
   const n = days || 30, byDay = []; for (let i = n - 1; i >= 0; i--) { const d = new Date(Date.now() - i * DAY); byDay.push({ key: d.toDateString(), d, v: 0, posts: [] }); }
