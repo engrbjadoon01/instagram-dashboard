@@ -5,7 +5,7 @@ It uses only the **official Instagram API**, so your account stays safe.
 
 **Everything runs on GitHub for free. Nothing needs to be installed on your computer.**
 
-- **GitHub Actions** fetches your Instagram data once a day.
+- **GitHub Actions** fetches your Instagram data twice a day (8:47 AM and 8:47 PM Pakistan time).
 - **GitHub Pages** hosts the dashboard at `https://<your-username>.github.io/<repo-name>/`.
 
 ![Dashboard](docs/screenshot.png)
@@ -39,7 +39,7 @@ In the Instagram app: **Profile → ☰ → Settings → Account type and tools 
 1. Open the **Actions** tab, click **Sync Instagram data**, then **Run workflow** → **Run workflow**.
 2. Wait about 1 minute for the green tick ✅, then open your dashboard link. Your real data is there.
 
-After this it updates **automatically every day**. The **Sync now** button on the dashboard opens the same "Run workflow" page.
+After this it updates **automatically twice a day**. The **Sync now** button on the dashboard opens the same "Run workflow" page.
 
 ## Every ~60 days
 Instagram tokens expire after about 60 days. GitHub emails you when the daily sync fails.

@@ -2,7 +2,7 @@ name: Sync Instagram data
 
 on:
   schedule:
-    - cron: "17 3 * * *"   # every day at 03:17 UTC (08:17 Pakistan time)
+    - cron: "47 3,15 * * *"   # twice a day: 03:47 and 15:47 UTC = 8:47 AM and 8:47 PM Pakistan time
   workflow_dispatch:        # adds a "Run workflow" button on GitHub
   push:                     # also run when the code changes
     branches: [main]
