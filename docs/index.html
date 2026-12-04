@@ -28,6 +28,7 @@
   --shadow: none;
 }}
 * { box-sizing: border-box; min-width: 0; }
+[hidden] { display: none !important; }
 body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.5 Manrope, system-ui, -apple-system, "Segoe UI", sans-serif; overflow-x: clip; }
 .wrap { max-width: 1180px; margin: 0 auto; padding: 20px max(4vw, 14px) 48px; }
 button, input, select { font: inherit; color: inherit; }
@@ -37,6 +38,21 @@ a { color: var(--blue); }
 
 /* header */
 .top { display: flex; flex-wrap: wrap; align-items: center; gap: 14px; }
+button.avatar { border: 0; cursor: pointer; padding: 0; }
+.avatar.fb { background: #1877f2; }
+.swbtn { width: 42px; height: 42px; border-radius: 50%; border: 0; cursor: pointer; display: grid; place-items: center; flex: none; box-shadow: 0 2px 8px rgba(0,0,0,.18); }
+.swbtn.ig, .choice .ring.ig { background: linear-gradient(135deg, #f9ce34, #ee2a7b 55%, #6228d7); }
+.swbtn.fb, .choice .ring.fb { background: #1877f2; }
+.swbtn:hover { transform: scale(1.06); } .swbtn:focus-visible, .choice:focus-visible { outline: 3px solid var(--blue); outline-offset: 3px; }
+.landing { min-height: calc(100vh - 120px); display: grid; place-items: center; text-align: center; }
+.landing h1 { font-size: clamp(26px, 4vw, 40px); line-height: 1.1; margin: 0 0 6px; }
+.landing p { color: var(--ink2); margin: 0 0 36px; }
+.choices { display: flex; gap: clamp(28px, 8vw, 80px); justify-content: center; flex-wrap: wrap; }
+.choice { background: none; border: 0; cursor: pointer; display: grid; justify-items: center; gap: 12px; color: var(--ink); border-radius: 20px; padding: 8px; }
+.choice .ring { width: clamp(120px, 26vw, 160px); aspect-ratio: 1; border-radius: 50%; display: grid; place-items: center; box-shadow: 0 10px 30px rgba(0,0,0,.18); transition: transform .2s; }
+.choice:hover .ring { transform: translateY(-4px) scale(1.03); }
+.choice b { font-size: 19px; } .choice span { font-size: 13px; color: var(--ink2); }
+@media (prefers-reduced-motion: reduce) { .choice .ring, .swbtn { transition: none; } .choice:hover .ring, .swbtn:hover { transform: none; } }
 .avatar { width: 52px; height: 52px; border-radius: 50%; background: linear-gradient(135deg, #f9ce34, #ee2a7b 55%, #6228d7); display: grid; place-items: center; color: #fff; font-weight: 800; font-size: 22px; flex: none; }
 .who h1 { font-size: 22px; line-height: 1.1; margin: 0; }
 .who .meta { font-size: 13px; color: var(--ink2); margin-top: 3px; }
@@ -177,11 +193,13 @@ footer { margin-top: 26px; font-size: 12.5px; color: var(--ink3); text-align: ce
 </head>
 <body>
 <div class="wrap">
+  <div id="chrome" hidden>
   <div class="top">
-    <div class="avatar" id="av">I</div>
+    <button class="avatar" id="av" title="Back to start" aria-label="Back to start">I</button>
     <div class="who"><h1 id="uname">Instagram Insights</h1><div class="meta" id="umeta">Loading…</div></div>
     <div class="grow"></div>
     <div class="actions">
+      <button class="swbtn" id="swBtn"></button>
       <button class="btn" id="csvBtn" title="Download all posts as a spreadsheet">Export CSV</button>
       <button class="btn primary" id="syncBtn">Refresh data</button>
     </div>
@@ -192,14 +210,14 @@ footer { margin-top: 26px; font-size: 12.5px; color: var(--ink3); text-align: ce
       <button class="tab" role="tab" data-t="overview" aria-selected="true">Overview</button>
       <button class="tab" role="tab" data-t="content" aria-selected="false">Content</button>
       <button class="tab" role="tab" data-t="growth" aria-selected="false">Growth</button>
-      <button class="tab" role="tab" data-t="facebook" aria-selected="false">Facebook</button>
     </div>
     <div class="seg" id="rangeSeg" role="group" aria-label="Date range">
       <button data-v="7">7D</button><button data-v="30" aria-pressed="true">30D</button><button data-v="90">90D</button><button data-v="all">All</button>
     </div>
   </div>
+  </div>
   <main id="main"></main>
-  <footer>Data from the official Instagram API · updates automatically twice a day</footer>
+  <footer id="foot">Data from the official Instagram &amp; Facebook APIs · updates automatically twice a day</footer>
 </div>
 <div id="tip" role="tooltip"></div>
 <dialog id="dlg"></dialog>
@@ -593,20 +611,45 @@ function openPost(id) {
 }
 
 // ---------- render & wiring ----------
+const ICON = { ig: sz => `<svg viewBox="0 0 24 24" width="SZ" height="SZ" fill="none" stroke="#fff" stroke-width="2" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4.2"/><circle cx="17.3" cy="6.7" r="1.1" fill="#fff" stroke="none"/></svg>`.replace(/SZ/g, sz), fb: sz => `<svg viewBox="0 0 24 24" width="SZ" height="SZ" aria-hidden="true"><path fill="#fff" d="M13.5 21v-7.5h2.6l.4-3h-3V8.6c0-.9.3-1.5 1.6-1.5h1.6V4.4c-.3 0-1.2-.1-2.3-.1-2.3 0-3.9 1.4-3.9 4v2.2H8v3h2.5V21h3z"/></svg>`.replace(/SZ/g, sz) };
+function landing() {
+  const d = S.data, u = d.followers.at(-1), fbp = (d.facebook?.pages || []).at(-1);
+  $("#chrome").hidden = true; $("#foot").hidden = true;
+  $("#main").innerHTML = `<div class="landing"><div><h1>Your insights</h1><p>Choose a platform</p><div class="choices">
+    <button class="choice" data-go="instagram"><div class="ring ig">${ICON.ig(64)}</div><b>Instagram</b><span>${u ? "@" + esc(u.username) + " · " + fmt(u.followers) + " followers" : "Not connected"}</span></button>
+    <button class="choice" data-go="facebook"><div class="ring fb">${ICON.fb(72)}</div><b>Facebook</b><span>${fbp ? esc(fbp.name) + " · " + fmt(fbp.followers) + " followers" : "Not connected yet"}</span></button>
+  </div></div></div>`;
+  document.querySelectorAll(".choice").forEach(c => c.onclick = () => { location.hash = c.dataset.go; });
+}
 function render() {
   observers.splice(0).forEach(o => o.disconnect()); hideTip();
-  const d = S.data, u = d.followers.at(-1);
-  $("#uname").textContent = u?.username ? "@" + u.username : "Instagram Insights";
-  $("#av").textContent = (u?.username || "I")[0].toUpperCase();
+  const d = S.data;
+  if (!S.platform) return landing();
+  $("#chrome").hidden = false; $("#foot").hidden = false;
+  const ig = S.platform === "ig", u = d.followers.at(-1), fbp = (d.facebook?.pages || []).at(-1);
+  const av = $("#av"); av.className = "avatar" + (ig ? "" : " fb");
+  if (ig) { $("#uname").textContent = u?.username ? "@" + u.username : "Instagram"; av.textContent = (u?.username || "I")[0].toUpperCase(); }
+  else { $("#uname").textContent = fbp?.name || "Facebook"; av.innerHTML = ICON.fb(30); }
+  const sw = $("#swBtn"); sw.className = "swbtn " + (ig ? "fb" : "ig"); sw.innerHTML = ig ? ICON.fb(24) : ICON.ig(20);
+  sw.title = sw.ariaLabel = ig ? "Switch to Facebook" : "Switch to Instagram";
+  $("#csvBtn").hidden = !ig;
+  document.querySelector(".tabs").hidden = !ig;
   const next = (() => { const n = new Date(); for (let i = 0; i < 3; i++) for (const h of [3, 15]) { const t = new Date(Date.UTC(n.getUTCFullYear(), n.getUTCMonth(), n.getUTCDate() + i, h, 47)); if (t > n) return t; } })();
-  $("#umeta").innerHTML = `${u ? `${fmt(u.followers)} followers · ${fmt(u.media_count)} posts · ` : ""}Updated ${d.last_sync ? esc(dLong(d.last_sync)) : "never"} · next ≈ ${next.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" })}`;
+  const counts = ig ? (u ? `${fmt(u.followers)} followers · ${fmt(u.media_count)} posts · ` : "") : (fbp ? `${fmt(fbp.followers)} followers · ${d.facebook.posts.length} posts synced · ` : "");
+  $("#umeta").innerHTML = `${counts}Updated ${d.last_sync ? esc(dLong(d.last_sync)) : "never"} · next ≈ ${next.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" })}`;
   const exp = +d.token_expires ? new Date(+d.token_expires * 1000) : null, daysLeft = exp ? Math.floor((exp - Date.now()) / DAY) : null;
   if (exp) $("#umeta").innerHTML += ` · token valid until ${esc(exp.toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" }))}`;
-  $("#banner").innerHTML = (daysLeft != null && daysLeft <= 7 ? `<div class="banner"><b>Your Instagram token ${daysLeft < 0 ? "has expired" : `expires in ${daysLeft} day${daysLeft === 1 ? "" : "s"}`}.</b> Make a new one (Graph API Explorer → Extend in Token Debugger → update the GitHub secret).</div>` : "") + (d.mode === "demo" ? `<div class="banner"><b>Demo data.</b> These numbers are simulated. Add your Instagram token as the <code>IG_ACCESS_TOKEN</code> secret in GitHub, then press “Refresh data”.</div>` : "");
+  $("#banner").innerHTML = (daysLeft != null && daysLeft <= 7 ? `<div class="banner"><b>Your token ${daysLeft < 0 ? "has expired" : `expires in ${daysLeft} day${daysLeft === 1 ? "" : "s"}`}.</b> Make a new one (Graph API Explorer → Extend in Token Debugger → update the GitHub secret).</div>` : "") + (d.mode === "demo" ? `<div class="banner"><b>Demo data.</b> These numbers are simulated. Add your token as the <code>IG_ACCESS_TOKEN</code> secret in GitHub, then press “Refresh data”.</div>` : "");
+  if (!ig) return facebook();
   document.querySelectorAll(".tab").forEach(t => t.setAttribute("aria-selected", t.dataset.t === S.tab));
-  if (!d.posts.length && S.tab !== "facebook") { $("#main").innerHTML = `<div class="card empty">No data yet. Press “Refresh data” and reload in a minute.</div>`; return; }
-  (({ overview, content, growth, facebook })[S.tab] || overview)();
+  if (!d.posts.length) { $("#main").innerHTML = `<div class="card empty">No data yet. Press “Refresh data” and reload in a minute.</div>`; return; }
+  (({ overview, content, growth })[S.tab] || overview)();
+  scrollTo(0, 0);
 }
+function route() { const h = location.hash.slice(1); S.platform = h === "instagram" ? "ig" : h === "facebook" ? "fb" : null; if (S.data) render(); }
+addEventListener("hashchange", route);
+$("#av").onclick = () => { history.pushState("", "", location.pathname + location.search); route(); };
+$("#swBtn").onclick = () => { location.hash = S.platform === "ig" ? "facebook" : "instagram"; };
 document.querySelector(".tabs").onclick = e => { const t = e.target.closest(".tab"); if (!t) return; S.tab = t.dataset.t; try { localStorage.setItem("tab", S.tab); } catch {} render(); };
 $("#rangeSeg").onclick = e => { const b = e.target.closest("button"); if (!b) return; S.range = b.dataset.v; $("#rangeSeg").querySelectorAll("button").forEach(x => x.setAttribute("aria-pressed", x === b)); try { localStorage.setItem("range", S.range); } catch {} render(); };
 $("#main").addEventListener("click", e => { const t = e.target.closest("[data-id]"); if (t) openPost(t.dataset.id); });
@@ -626,10 +669,10 @@ $("#syncBtn").onclick = async () => {
   b.disabled = false; b.textContent = "Refresh data";
 };
 
-try { S.tab = localStorage.getItem("tab") || S.tab; S.range = localStorage.getItem("range") || S.range; } catch {}
+try { S.tab = localStorage.getItem("tab") || S.tab; if (!["overview", "content", "growth"].includes(S.tab)) S.tab = "overview"; S.range = localStorage.getItem("range") || S.range; } catch {}
 $("#rangeSeg").querySelectorAll("button").forEach(x => x.setAttribute("aria-pressed", x.dataset.v === S.range));
 async function load() {
-  try { const r = await fetch("data.json", { cache: "no-store" }); const d = await r.json(); d.account_daily ||= []; S.data = prep(d); render(); }
+  try { const r = await fetch("data.json", { cache: "no-store" }); const d = await r.json(); d.account_daily ||= []; S.data = prep(d); route(); }
   catch (e) { $("#main").innerHTML = `<div class="card empty">Could not load data (${esc(e.message)}).</div>`; }
 }
 load();
