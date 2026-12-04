@@ -4,10 +4,14 @@ import time
 
 import requests
 
-MEDIA_FIELDS = "id,caption,media_type,media_product_type,permalink,timestamp,like_count,comments_count"
+MEDIA_FIELDS = "id,caption,media_type,media_product_type,permalink,timestamp,like_count,comments_count,thumbnail_url,media_url"
 
-REELS_METRICS = ["views", "reach", "saved", "shares", "ig_reels_avg_watch_time"]
+REELS_METRICS = ["views", "reach", "saved", "shares", "ig_reels_avg_watch_time", "ig_reels_video_view_total_time"]
 FEED_METRICS = ["views", "reach", "saved", "shares"]
+# Optional per-post metrics: not every account / post type supports them, so they are fetched separately.
+EXTRA_METRICS = ["follows", "profile_visits"]
+# Account-level daily series (may need 100+ followers; missing ones are skipped).
+ACCOUNT_SERIES = ["reach", "follower_count"]
 
 
 class InstagramError(Exception):
@@ -129,6 +133,33 @@ class InstagramClient:
                 except InstagramError:
                     pass  # metric not available for this post (too old, story, etc.)
             return result
+
+    def extra_insights(self, media_id):
+        out = {}
+        for m in EXTRA_METRICS:
+            try:
+                out.update(self._parse(self._get(f"{media_id}/insights", {"metric": m})))
+            except InstagramError:
+                pass
+        return out
+
+    def account_series(self, days=30):
+        """Daily account-level values for the last `days` days: {metric: {YYYY-MM-DD: value}}."""
+        until = int(time.time())
+        since = until - days * 86400
+        out = {}
+        for m in ACCOUNT_SERIES:
+            try:
+                data = self._get(f"{self.ig_id()}/insights",
+                                 {"metric": m, "period": "day", "since": since, "until": until})
+            except InstagramError as e:
+                print(f"  (account {m}: not available - {str(e)[:120]})")
+                continue
+            for item in data.get("data", []):
+                vals = {v["end_time"][:10]: v.get("value") for v in item.get("values", []) if "end_time" in v}
+                if vals:
+                    out[item["name"]] = vals
+        return out
 
     @staticmethod
     def _parse(data):

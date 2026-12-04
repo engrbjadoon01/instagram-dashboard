@@ -38,11 +38,13 @@ def sync():
         if db.get_meta(conn, "mode") == "demo":   # switching from demo to real data: start clean
             conn.execute("DELETE FROM posts")
             conn.execute("DELETE FROM account_snapshots")
+            conn.execute("DELETE FROM account_daily")
         db.upsert_snapshot(conn, now.date().isoformat(), acct.get("username"),
                            acct.get("followers_count"), acct.get("media_count"))
         for i, m in enumerate(posts, 1):
             product = m.get("media_product_type", "FEED")
             ins = client.insights(m["id"], product) if product != "STORY" else {}
+            extra = client.extra_insights(m["id"]) if product != "STORY" else {}
             db.upsert_post(conn, {
                 "id": m["id"],
                 "caption": m.get("caption", ""),
@@ -57,9 +59,18 @@ def sync():
                 "saves": ins.get("saved"),
                 "shares": ins.get("shares"),
                 "avg_watch_ms": ins.get("ig_reels_avg_watch_time"),
+                "total_watch_ms": ins.get("ig_reels_video_view_total_time"),
+                "follows": extra.get("follows"),
+                "profile_visits": extra.get("profile_visits"),
+                "thumb": m.get("thumbnail_url") or m.get("media_url"),
                 "updated_at": now.isoformat(),
             })
-            print(f"  [{i}/{len(posts)}] {product:6} views={ins.get('views')}")
+            print(f"  [{i}/{len(posts)}] {product:6} views={ins.get('views')} extra={extra}")
+        series = client.account_series(30)
+        dates = set().union(*[v.keys() for v in series.values()]) if series else set()
+        for d in dates:
+            db.upsert_account_day(conn, d, series.get("reach", {}).get(d), series.get("follower_count", {}).get(d))
+        print(f"Account daily series: {list(series)} ({len(dates)} days)")
         db.set_meta(conn, "mode", "live")
         db.set_meta(conn, "last_sync", now.isoformat())
     print("Done.")

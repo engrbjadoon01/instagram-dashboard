@@ -36,9 +36,14 @@ def generate(n_posts=60, days=120, seed=7):
                 "likes": int(reach * rng.uniform(0.03, 0.09)), "comments": int(reach * rng.uniform(0.002, 0.01)),
                 "views": views, "reach": reach,
                 "saves": int(reach * rng.uniform(0.005, 0.03)), "shares": int(reach * rng.uniform(0.003, 0.02)),
-                "avg_watch_ms": int(rng.uniform(3500, 14000)) if product == "REELS" else None,
+                "avg_watch_ms": (aw := int(rng.uniform(3500, 14000))) if product == "REELS" else None,
+                "total_watch_ms": aw * views if product == "REELS" else None,
+                "follows": int(reach * rng.uniform(0, 0.004)), "profile_visits": int(reach * rng.uniform(0.005, 0.02)),
                 "updated_at": now.isoformat(),
             })
+        for d in range(30, 0, -1):
+            db.upsert_account_day(conn, (now - timedelta(days=d)).date().isoformat(),
+                                  int(rng.uniform(2000, 9000)), rng.randint(0, 40))
         db.set_meta(conn, "mode", "demo")
         db.set_meta(conn, "last_sync", now.isoformat())
     print(f"Demo database created with {n_posts} simulated posts.")

@@ -3,339 +3,566 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Instagram Analytics</title>
+<title>Instagram Insights</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
-.viz-root {
+/* VOICE: calm analytics report — the finding first, numbers with their change, then what to do.
+   IDEA: a creator's weekly performance report. PICTURE: the views chart + insight cards.
+   COLOUR: white / near-black ink, one blue for data, yellow slab only behind the headline figure.
+   TYPE: Manrope. LAYOUT: header, tabs, KPI row, chart, insights; stacks on phones. */
+:root {
   color-scheme: light;
-  --page: #f6f6f4; --surface-1: #ffffff; --border: #e4e4e0;
-  --text-primary: #191919; --text-secondary: #666666; --grid: #ececec;
-  --series-1: #257de0; --series-1-hover: #1b64be;
-  --seq-0: #f3f6fa; --seq-1: #cce3fd; --seq-2: #9dc8f7; --seq-3: #6aabf1; --seq-4: #338ced; --seq-5: #2370cd; --seq-6: #0f4a96;
-  --good: #006c10; --critical: #dc3c3d; --banner: #fff4d6;
+  --bg: #f5f6f8; --card: #ffffff; --ink: #101418; --ink2: #5b6470; --ink3: #8a929c; --line: #e6e8ec; --grid: #eef0f3;
+  --blue: #257de0; --blue-d: #1b64be; --blue-soft: #e8f1fc; --yellow: #ffd84a;
+  --good: #0a7f22; --bad: #c42b2c; --good-bg: #e7f6ea; --bad-bg: #fdecec; --warn-bg: #fff4d6; --warn: #8a5a00;
+  --seq-0: #f1f3f6; --seq-1: #cce3fd; --seq-2: #9dc8f7; --seq-3: #6aabf1; --seq-4: #338ced; --seq-5: #2370cd; --seq-6: #0f4a96;
+  --shadow: 0 1px 2px rgba(16,20,24,.04), 0 4px 16px rgba(16,20,24,.05);
 }
-@media (prefers-color-scheme: dark) {
-  :root:where(:not([data-theme="light"])) .viz-root {
-    color-scheme: dark;
-    --page: #111111; --surface-1: #191919; --border: #2c2c2c;
-    --text-primary: #efefef; --text-secondary: #9c9c9c; --grid: #2a2a2a;
-    --series-1: #338ced; --series-1-hover: #6aabf1;
-    --seq-0: #222426; --seq-1: #0e3d7e; --seq-2: #1757ac; --seq-3: #2370cd; --seq-4: #338ced; --seq-5: #6aabf1; --seq-6: #9dc8f7;
-    --good: #0aac23; --critical: #eb6263; --banner: #3a3010;
-  }
+@media (prefers-color-scheme: dark) { :root {
+  color-scheme: dark;
+  --bg: #0e1013; --card: #171a1f; --ink: #eef0f3; --ink2: #a3abb5; --ink3: #7b838d; --line: #272b32; --grid: #23272d;
+  --blue: #338ced; --blue-d: #6aabf1; --blue-soft: #16273d; --yellow: #d9b52e;
+  --good: #3cc45a; --bad: #ef6b6c; --good-bg: #13291a; --bad-bg: #331718; --warn-bg: #33290d; --warn: #e3b84a;
+  --seq-0: #20242a; --seq-1: #0e3d7e; --seq-2: #1757ac; --seq-3: #2370cd; --seq-4: #338ced; --seq-5: #6aabf1; --seq-6: #9dc8f7;
+  --shadow: none;
+}}
+* { box-sizing: border-box; min-width: 0; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.5 Manrope, system-ui, -apple-system, "Segoe UI", sans-serif; overflow-x: clip; }
+.wrap { max-width: 1180px; margin: 0 auto; padding: 20px max(4vw, 14px) 48px; }
+button, input, select { font: inherit; color: inherit; }
+a { color: var(--blue); }
+.muted { color: var(--ink2); } .faint { color: var(--ink3); }
+.num { font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+/* header */
+.top { display: flex; flex-wrap: wrap; align-items: center; gap: 14px; }
+.avatar { width: 52px; height: 52px; border-radius: 50%; background: linear-gradient(135deg, #f9ce34, #ee2a7b 55%, #6228d7); display: grid; place-items: center; color: #fff; font-weight: 800; font-size: 22px; flex: none; }
+.who h1 { font-size: 22px; line-height: 1.1; margin: 0; }
+.who .meta { font-size: 13px; color: var(--ink2); margin-top: 3px; }
+.grow { flex: 1; }
+.actions { display: flex; gap: 8px; flex-wrap: wrap; }
+.btn { border: 1px solid var(--line); background: var(--card); padding: 9px 14px; border-radius: 10px; cursor: pointer; font-weight: 600; font-size: 14px; min-height: 40px; }
+.btn:hover { border-color: var(--ink3); }
+.btn.primary { background: var(--ink); color: var(--card); border-color: var(--ink); }
+.btn:focus-visible, .tab:focus-visible, .seg button:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
+
+.bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin: 18px 0 14px; border-bottom: 1px solid var(--line); }
+.tabs { display: flex; gap: 2px; }
+.tab { background: none; border: 0; padding: 10px 14px; font-weight: 700; color: var(--ink2); cursor: pointer; border-bottom: 2px solid transparent; margin-bottom: -1px; min-height: 44px; }
+.tab[aria-selected="true"] { color: var(--ink); border-bottom-color: var(--ink); }
+.seg { display: inline-flex; background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 3px; margin-bottom: 8px; }
+.seg button { border: 0; background: none; padding: 6px 12px; border-radius: 7px; cursor: pointer; font-weight: 600; font-size: 13px; color: var(--ink2); }
+.seg button[aria-pressed="true"] { background: var(--ink); color: var(--card); }
+
+.banner { background: var(--warn-bg); color: var(--warn); border-radius: 10px; padding: 10px 14px; margin-top: 14px; font-size: 14px; }
+
+/* cards */
+.card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 18px; box-shadow: var(--shadow); }
+.card h2 { font-size: 16px; margin: 0; }
+.card .sub { font-size: 13px; color: var(--ink2); margin: 2px 0 12px; }
+.grid { display: grid; gap: 14px; margin-bottom: 14px; }
+.g2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.g3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+@media (max-width: 860px) { .g2, .g3 { grid-template-columns: minmax(0, 1fr); } }
+
+.headline { font-size: clamp(20px, 2.6vw, 28px); line-height: 1.25; font-weight: 700; margin: 4px 0 16px; text-wrap: balance; }
+.headline mark { background: var(--yellow); color: #101418; padding: 0 6px; border-radius: 4px; }
+
+.kpis { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px; margin-bottom: 14px; }
+@media (max-width: 980px) { .kpis { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (max-width: 560px) { .kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.kpi .l { font-size: 13px; color: var(--ink2); font-weight: 600; }
+.kpi .v { font-size: clamp(22px, 2.6vw, 30px); font-weight: 800; margin-top: 2px; line-height: 1.15; }
+.kpi .d { font-size: 12.5px; margin-top: 4px; }
+.delta { display: inline-flex; align-items: center; gap: 3px; font-weight: 700; padding: 1px 7px; border-radius: 20px; font-size: 12px; }
+.delta.up { color: var(--good); background: var(--good-bg); } .delta.down { color: var(--bad); background: var(--bad-bg); } .delta.flat { color: var(--ink2); background: var(--seq-0); }
+
+/* charts */
+.fig { position: relative; height: 260px; }
+.fig.sm { height: 200px; }
+.fig > svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+svg text { fill: var(--ink3); font: 11px Manrope, system-ui, sans-serif; }
+.gl { stroke: var(--grid); }
+.b { fill: var(--blue); } .b.hot { fill: var(--blue-d); }
+.ln { fill: none; stroke: var(--blue); stroke-width: 2; }
+.cell { stroke: var(--card); stroke-width: 2; } .cell.hot { stroke: var(--ink); }
+.cross { stroke: var(--ink3); stroke-dasharray: 3 3; }
+.dot { fill: var(--blue); stroke: var(--card); stroke-width: 2; }
+.empty { color: var(--ink2); font-size: 14px; padding: 30px 0; text-align: center; }
+
+/* HTML bar rows */
+.rows { display: grid; gap: 10px; }
+.row { display: grid; grid-template-columns: minmax(0, 9em) minmax(0, 1fr) auto; gap: 10px; align-items: center; font-size: 13.5px; cursor: default; }
+.row .name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
+.row .track { background: var(--seq-0); border-radius: 6px; height: 14px; overflow: hidden; }
+.row .fill { background: var(--blue); height: 100%; border-radius: 0 4px 4px 0; }
+.row .val { font-size: 12.5px; color: var(--ink2); white-space: nowrap; font-variant-numeric: tabular-nums; }
+
+/* insights */
+.ins { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+@media (max-width: 760px) { .ins { grid-template-columns: minmax(0, 1fr); } }
+.insight { border: 1px solid var(--line); border-radius: 12px; padding: 14px 14px 12px; background: var(--card); }
+.insight .k { font-size: 12px; font-weight: 700; color: var(--ink2); display: flex; align-items: center; gap: 6px; }
+.insight .k i { width: 8px; height: 8px; border-radius: 50%; display: inline-block; background: var(--blue); }
+.insight.good .k i { background: var(--good); } .insight.bad .k i { background: var(--bad); }
+.insight h3 { font-size: 15.5px; margin: 6px 0 4px; line-height: 1.35; }
+.insight p { margin: 0; font-size: 13.5px; color: var(--ink2); }
+.insight .do { margin-top: 10px; font-size: 13.5px; background: var(--blue-soft); border-radius: 8px; padding: 8px 10px; }
+.insight .do b { color: var(--ink); }
+
+/* posts */
+.badge { display: inline-block; font-size: 11.5px; font-weight: 700; padding: 2px 8px; border-radius: 20px; white-space: nowrap; }
+.badge.top { background: var(--yellow); color: #3a2c00; } .badge.above { background: var(--good-bg); color: var(--good); }
+.badge.avg { background: var(--seq-0); color: var(--ink2); } .badge.below { background: var(--bad-bg); color: var(--bad); }
+.thumb { width: 54px; height: 72px; border-radius: 8px; background: var(--seq-0) center/cover no-repeat; flex: none; display: grid; place-items: center; color: var(--ink3); font-size: 18px; overflow: hidden; }
+.thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.toptiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+@media (max-width: 760px) { .toptiles { grid-template-columns: minmax(0, 1fr); } }
+.tile { display: flex; gap: 12px; border: 1px solid var(--line); border-radius: 12px; padding: 10px; cursor: pointer; background: var(--card); text-align: left; width: 100%; }
+.tile:hover { border-color: var(--ink3); }
+.tile .cap { font-size: 13.5px; font-weight: 600; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.tile .m { font-size: 12.5px; color: var(--ink2); margin-top: 4px; }
+
+.toolbar { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; align-items: center; }
+.toolbar input, .toolbar select { border: 1px solid var(--line); background: var(--card); border-radius: 10px; padding: 8px 12px; font-size: 16px; min-height: 42px; }
+.toolbar input { flex: 1 1 200px; }
+.plist { display: grid; }
+.prow { display: grid; grid-template-columns: 54px minmax(0, 1fr) repeat(5, 76px) 104px; gap: 12px; align-items: center; padding: 10px 6px; border-bottom: 1px solid var(--line); cursor: pointer; text-align: left; background: none; border-left: 0; border-right: 0; border-top: 0; width: 100%; }
+.prow:hover { background: var(--bg); }
+.prow.head { cursor: default; font-size: 12px; font-weight: 700; color: var(--ink2); padding-top: 0; }
+.prow.head:hover { background: none; }
+.prow .c { text-align: right; font-variant-numeric: tabular-nums; font-size: 14px; white-space: nowrap; }
+.prow .cap { font-weight: 600; font-size: 14px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.prow .dt { font-size: 12.5px; color: var(--ink2); }
+.prow .lab { display: none; }
+@media (max-width: 860px) {
+  .prow { grid-template-columns: 54px minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1fr); row-gap: 4px; }
+  .prow.head { display: none; }
+  .prow > .thumb { grid-row: span 3; }
+  .prow > .info { grid-column: 2 / -1; }
+  .prow .c { text-align: left; font-size: 13px; } .prow .lab { display: inline; color: var(--ink3); font-size: 11.5px; margin-right: 4px; }
+  .prow .bc { grid-column: 2 / -1; }
 }
-* { box-sizing: border-box; }
-body { margin: 0; font: 14px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; }
-.viz-root { background: var(--page); color: var(--text-primary); min-height: 100vh; padding: 24px; }
-.wrap { max-width: 1200px; margin: 0 auto; }
-header { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-bottom: 16px; }
-h1 { font-size: 20px; margin: 0; }
-.muted { color: var(--text-secondary); }
-.spacer { flex: 1; }
-.controls { display: flex; gap: 8px; flex-wrap: wrap; }
-.seg { display: inline-flex; border: 1px solid var(--border); border-radius: 8px; overflow: hidden; background: var(--surface-1); }
-.seg button { border: 0; background: none; color: var(--text-secondary); padding: 6px 12px; cursor: pointer; font: inherit; }
-.seg button[aria-pressed="true"] { background: var(--series-1); color: #fff; }
-.btn { border: 1px solid var(--border); background: var(--surface-1); color: var(--text-primary); padding: 6px 14px; border-radius: 8px; cursor: pointer; font: inherit; }
-.banner { background: var(--banner); border-radius: 8px; padding: 8px 12px; margin-bottom: 16px; }
-.kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; margin-bottom: 16px; }
-.card { background: var(--surface-1); border: 1px solid var(--border); border-radius: 12px; padding: 16px; }
-.kpi .label { color: var(--text-secondary); font-size: 13px; }
-.kpi .value { font-size: 28px; font-weight: 600; margin-top: 4px; font-variant-numeric: tabular-nums; }
-.kpi .delta { font-size: 13px; margin-top: 2px; }
-.up { color: var(--good); } .down { color: var(--critical); }
-.grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 12px; }
-@media (max-width: 860px) { .grid2 { grid-template-columns: 1fr; } }
-.card h2 { font-size: 15px; margin: 0 0 2px; }
-.card .sub { color: var(--text-secondary); font-size: 12px; margin-bottom: 8px; }
-.full { margin-bottom: 12px; }
-svg { display: block; width: 100%; height: auto; overflow: visible; }
-svg text { fill: var(--text-secondary); font-size: 11px; }
-.gridline { stroke: var(--grid); stroke-width: 1; }
-.bar { fill: var(--series-1); }
-.bar.hot { fill: var(--series-1-hover); }
-.line { fill: none; stroke: var(--series-1); stroke-width: 2; }
-.cross { stroke: var(--text-secondary); stroke-width: 1; stroke-dasharray: 3 3; }
-.dot { fill: var(--series-1); stroke: var(--surface-1); stroke-width: 2; }
-.cell { stroke: var(--surface-1); stroke-width: 2; }
-.cell.hot { stroke: var(--text-primary); }
-#tip { position: fixed; pointer-events: none; background: var(--surface-1); color: var(--text-primary); border: 1px solid var(--border);
-  border-radius: 8px; padding: 8px 10px; font-size: 12px; box-shadow: 0 4px 16px rgba(0,0,0,.15); max-width: 260px; display: none; z-index: 10; }
-#tip b { font-variant-numeric: tabular-nums; }
-table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
-th, td { text-align: right; padding: 8px; border-bottom: 1px solid var(--border); white-space: nowrap; }
-th:first-child, td:first-child, th:nth-child(2), td:nth-child(2) { text-align: left; }
-td:first-child { white-space: normal; max-width: 320px; }
-th { color: var(--text-secondary); font-weight: 500; cursor: pointer; user-select: none; }
-th[aria-sort] { color: var(--text-primary); }
-a { color: var(--series-1); }
-.legend-scale { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--text-secondary); margin-top: 8px; }
-.legend-scale span.sw { width: 18px; height: 10px; border-radius: 2px; display: inline-block; }
-.empty { text-align: center; padding: 60px 20px; }
+
+/* calendar */
+.cal { display: grid; grid-auto-flow: column; grid-template-rows: repeat(7, 1fr); gap: 4px; }
+.cal div { aspect-ratio: 1; border-radius: 4px; background: var(--seq-0); min-width: 10px; }
+.legend { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--ink2); margin-top: 10px; flex-wrap: wrap; }
+.legend .sw { width: 16px; height: 10px; border-radius: 2px; display: inline-block; }
+
+/* modal */
+dialog { border: 0; border-radius: 16px; padding: 0; width: min(640px, 94vw); background: var(--card); color: var(--ink); box-shadow: 0 20px 60px rgba(0,0,0,.3); }
+dialog::backdrop { background: rgba(10,12,16,.55); }
+.md { padding: 20px; }
+.md .hd { display: flex; gap: 14px; }
+.md .thumb { width: 96px; height: 128px; }
+.md .x { margin-left: auto; align-self: flex-start; border: 0; background: var(--seq-0); width: 36px; height: 36px; border-radius: 50%; cursor: pointer; font-size: 18px; flex: none; }
+.mgrid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin-top: 16px; }
+@media (max-width: 520px) { .mgrid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.mgrid > div { background: var(--bg); border-radius: 10px; padding: 10px; }
+.mgrid .l { font-size: 12px; color: var(--ink2); font-weight: 600; } .mgrid .v { font-size: 20px; font-weight: 800; } .mgrid .c { font-size: 12px; color: var(--ink2); }
+
+#tip { position: fixed; pointer-events: none; background: var(--card); color: var(--ink); border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; font-size: 12.5px; box-shadow: 0 6px 24px rgba(0,0,0,.18); max-width: 260px; display: none; z-index: 20; }
+footer { margin-top: 26px; font-size: 12.5px; color: var(--ink3); text-align: center; }
 </style>
 </head>
 <body>
-<div class="viz-root">
 <div class="wrap">
-  <header>
-    <div>
-      <h1 id="title">Instagram Analytics</h1>
-      <div class="muted" id="lastSync"></div>
+  <div class="top">
+    <div class="avatar" id="av">I</div>
+    <div class="who"><h1 id="uname">Instagram Insights</h1><div class="meta" id="umeta">Loading…</div></div>
+    <div class="grow"></div>
+    <div class="actions">
+      <button class="btn" id="csvBtn" title="Download all posts as a spreadsheet">Export CSV</button>
+      <button class="btn primary" id="syncBtn">Refresh data</button>
     </div>
-    <div class="spacer"></div>
-    <div class="controls">
-      <div class="seg" id="rangeSeg" role="group" aria-label="Date range">
-        <button data-v="30">30 days</button><button data-v="90" aria-pressed="true">90 days</button><button data-v="all">All</button>
-      </div>
-      <div class="seg" id="typeSeg" role="group" aria-label="Post type">
-        <button data-v="all" aria-pressed="true">All posts</button><button data-v="REELS">Reels</button><button data-v="FEED">Feed</button>
-      </div>
-      <button class="btn" id="syncBtn">Sync now</button>
-    </div>
-  </header>
+  </div>
   <div id="banner"></div>
-  <div id="main"></div>
+  <div class="bar">
+    <div class="tabs" role="tablist">
+      <button class="tab" role="tab" data-t="overview" aria-selected="true">Overview</button>
+      <button class="tab" role="tab" data-t="content" aria-selected="false">Content</button>
+      <button class="tab" role="tab" data-t="growth" aria-selected="false">Growth</button>
+    </div>
+    <div class="seg" id="rangeSeg" role="group" aria-label="Date range">
+      <button data-v="7">7D</button><button data-v="30" aria-pressed="true">30D</button><button data-v="90">90D</button><button data-v="all">All</button>
+    </div>
+  </div>
+  <main id="main"></main>
+  <footer>Data from the official Instagram API · updates automatically twice a day</footer>
 </div>
 <div id="tip" role="tooltip"></div>
-</div>
+<dialog id="dlg"></dialog>
 
 <script>
-const state = { data: null, range: "90", type: "all", sort: { key: "views", dir: -1 } };
+{
+const S = { data: null, tab: "overview", range: "30", q: "", type: "all", sort: "views" };
 const $ = s => document.querySelector(s);
-const fmt = n => n == null ? "—" : n >= 1e6 ? (n / 1e6).toFixed(1) + "M" : n >= 1e4 ? (n / 1e3).toFixed(1) + "K" : Math.round(n).toLocaleString();
-const pct = n => n == null ? "—" : (n * 100).toFixed(1) + "%";
-const secs = ms => ms == null ? "—" : (ms / 1000).toFixed(1) + "s";
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-const avg = a => { const v = a.filter(x => x != null); return v.length ? v.reduce((s, x) => s + x, 0) / v.length : null; };
+const fmt = n => n == null || isNaN(n) ? "—" : Math.abs(n) >= 1e6 ? (n / 1e6).toFixed(1) + "M" : Math.abs(n) >= 1e4 ? (n / 1e3).toFixed(1) + "K" : Math.round(n).toLocaleString();
+const pct = (n, d = 1) => n == null || isNaN(n) ? "—" : (n * 100).toFixed(d) + "%";
+const secs = ms => ms == null || isNaN(ms) ? "—" : (ms / 1000).toFixed(1) + "s";
 const sum = a => a.reduce((s, x) => s + (x || 0), 0);
-const dateStr = iso => new Date(iso).toLocaleDateString(undefined, { day: "numeric", month: "short" });
-const typeLabel = p => p.product_type === "REELS" ? "Reel" : p.media_type === "CAROUSEL_ALBUM" ? "Carousel" : p.media_type === "VIDEO" ? "Video" : "Image";
+const avg = a => { const v = a.filter(x => x != null && !isNaN(x)); return v.length ? sum(v) / v.length : null; };
+const median = a => { const v = a.filter(x => x != null).sort((x, y) => x - y); if (!v.length) return null; const m = v.length >> 1; return v.length % 2 ? v[m] : (v[m - 1] + v[m]) / 2; };
+const DAY = 864e5;
+const dShort = d => new Date(d).toLocaleDateString(undefined, { day: "numeric", month: "short" });
+const dLong = d => new Date(d).toLocaleString(undefined, { weekday: "short", day: "numeric", month: "short", hour: "numeric", minute: "2-digit" });
+const typeLabel = p => p.product_type === "REELS" ? "Reel" : p.media_type === "CAROUSEL_ALBUM" ? "Carousel" : p.media_type === "VIDEO" ? "Video" : "Photo";
+const DAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
+const BLOCKS = ["12–4am", "4–8am", "8am–12", "12–4pm", "4–8pm", "8pm–12"];
+const STOP = new Set("the and for you your with this that from are was were have has not but all can get how what when who why its just like will out our about into more made make watch end till part new one day time".split(" "));
+
+// ---------- data prep ----------
+function prep(d) {
+  const posts = d.posts.map(p => {
+    const inter = sum([p.likes, p.comments, p.saves, p.shares]);
+    const ts = new Date(p.timestamp);
+    return { ...p, ts, inter, er: p.reach >= 20 ? inter / p.reach : null, ssr: p.reach >= 20 ? ((p.saves || 0) + (p.shares || 0)) / p.reach : null,
+      tags: [...new Set(((p.caption || "").match(/#[\p{L}\p{N}_]+/gu) || []).map(t => t.toLowerCase()))],
+      words: [...new Set(((p.caption || "").replace(/#[\p{L}\p{N}_]+/gu, " ").toLowerCase().match(/\p{L}{3,}/gu) || []).filter(w => !STOP.has(w)))],
+      capLen: (p.caption || "").replace(/#[\p{L}\p{N}_]+/gu, "").trim().length };
+  });
+  const med = median(posts.map(p => p.views)) || 1;
+  const ranked = posts.filter(p => p.views != null).sort((a, b) => b.views - a.views), topN = Math.max(1, Math.ceil(ranked.length * 0.1));
+  posts.forEach(p => { p.score = p.views != null ? p.views / med : null; p.top = ranked.indexOf(p) > -1 && ranked.indexOf(p) < topN && p.score >= 2; });
+  return { ...d, posts, med };
+}
+const badge = (s, top) => s == null ? "" : top ? `<span class="badge top">Top performer</span>` : s >= 1.5 ? `<span class="badge above">Above average</span>` : s >= 0.67 ? `<span class="badge avg">Average</span>` : `<span class="badge below">Below average</span>`;
+
+function windowed() {
+  const all = S.data.posts, now = Date.now();
+  if (S.range === "all") return { cur: all, prev: null, days: null };
+  const n = +S.range, a = now - n * DAY, b = now - 2 * n * DAY;
+  return { cur: all.filter(p => p.ts >= a), prev: all.filter(p => p.ts >= b && p.ts < a), days: n };
+}
+function followerChange(days) {
+  const f = S.data.followers; if (!f.length) return null;
+  const daily = S.data.account_daily.filter(r => r.follower_change != null);
+  if (daily.length && days) { const a = new Date(Date.now() - days * DAY).toISOString().slice(0, 10); return sum(daily.filter(r => r.date >= a).map(r => r.follower_change)); }
+  if (f.length < 2) return null;
+  const a = days ? new Date(Date.now() - days * DAY).toISOString().slice(0, 10) : f[0].date;
+  const base = f.find(r => r.date >= a) || f[0];
+  return f.at(-1).followers - base.followers;
+}
+function delta(cur, prev, invert) {
+  if (prev == null || cur == null || !isFinite(prev) || prev === 0) return `<span class="faint">no previous data</span>`;
+  const ch = (cur - prev) / Math.abs(prev);
+  if (Math.abs(ch) < 0.005) return `<span class="delta flat">● 0%</span> <span class="faint">vs prev.</span>`;
+  const up = ch > 0;
+  return `<span class="delta ${up !== !!invert ? "up" : "down"}">${up ? "▲" : "▼"} ${Math.abs(ch * 100).toFixed(0)}%</span> <span class="faint">vs prev. ${S.range}d</span>`;
+}
+
+// posts per week over the active span (never longer than the account's posting history)
+function perWeek(posts, rangeDays) {
+  if (!posts.length) return 0;
+  const first = Math.min(...S.data.posts.map(p => +p.ts)), hist = (Date.now() - first) / DAY;
+  const span = Math.max(7, Math.min(rangeDays || Infinity, hist));
+  return posts.length / (span / 7);
+}
+// ---------- insights engine ----------
+function groupAvg(posts, keyFn, minN = 2) {
+  const m = new Map();
+  posts.forEach(p => { if (p.views == null) return; [].concat(keyFn(p)).forEach(k => { if (!k) return; const e = m.get(k) || { k, n: 0, v: [] }; e.n++; e.v.push(p.views); m.set(k, e); }); });
+  return [...m.values()].filter(e => e.n >= minN).map(e => ({ ...e, avg: avg(e.v) })).sort((a, b) => b.avg - a.avg);
+}
+function corr(xs, ys) {
+  const n = xs.length; if (n < 5) return null;
+  const mx = avg(xs), my = avg(ys); let a = 0, b = 0, c = 0;
+  for (let i = 0; i < n; i++) { a += (xs[i] - mx) * (ys[i] - my); b += (xs[i] - mx) ** 2; c += (ys[i] - my) ** 2; }
+  return b && c ? a / Math.sqrt(b * c) : null;
+}
+function insights(cur, prev) {
+  const out = [], base = avg(cur.map(p => p.views));
+  if (!cur.length || !base) return out;
+  // 1. trend
+  if (prev && prev.length) {
+    const a = sum(cur.map(p => p.views)), b = sum(prev.map(p => p.views)), ch = b ? (a - b) / b : null;
+    if (ch != null && Math.abs(ch) >= 0.1) out.push({ tone: ch > 0 ? "good" : "bad", k: "Trend", t: `Views are ${ch > 0 ? "up" : "down"} ${Math.abs(ch * 100).toFixed(0)}% vs the previous ${S.range} days`,
+      p: `${fmt(a)} views from ${cur.length} posts, compared with ${fmt(b)} from ${prev.length} posts before.`,
+      a: ch > 0 ? "Keep the same posting rhythm and formats that worked this period." : "Post more often and repeat the formats from your top posts (see Content tab)." });
+  }
+  // 2. best recurring word / character
+  const w = groupAvg(cur, p => p.words).filter(e => e.n < cur.length * 0.8)[0];
+  if (w && w.avg >= base * 1.3) out.push({ tone: "good", k: "What works", t: `Posts mentioning “${w.k}” get ${(w.avg / base).toFixed(1)}× your average views`,
+    p: `${w.n} posts with “${w.k}” average ${fmt(w.avg)} views vs ${fmt(base)} overall.`, a: `Make more “${w.k}” content, e.g. turn it into a numbered series.` });
+  // 3. best hashtag
+  const h = groupAvg(cur, p => p.tags).filter(e => e.n < cur.length * 0.8)[0];
+  if (h && h.avg >= base * 1.2) out.push({ tone: "good", k: "Hashtags", t: `${h.k} posts average ${(h.avg / base).toFixed(1)}× your views`,
+    p: `${h.n} posts used ${h.k} (avg ${fmt(h.avg)} views).`, a: `Keep ${h.k} on similar posts; drop hashtags that never appear on your top posts.` });
+  // 4. best time
+  const slot = groupAvg(cur, p => { const d = p.ts; return `${DAYS[(d.getDay() + 6) % 7]} ${BLOCKS[Math.floor(d.getHours() / 4)]}`; })[0];
+  const dayBest = groupAvg(cur, p => ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"][p.ts.getDay()])[0];
+  if (slot && slot.avg >= base * 1.2) out.push({ tone: "info", k: "Timing", t: `${slot.k} is your strongest posting slot`, p: `${slot.n} posts there average ${fmt(slot.avg)} views (${(slot.avg / base).toFixed(1)}× average). Times are your local time.`, a: `Schedule your next important Reel for ${slot.k}.` });
+  else if (dayBest && dayBest.avg >= base * 1.2) out.push({ tone: "info", k: "Timing", t: `${dayBest.k} posts do best`, p: `${dayBest.n} posts on ${dayBest.k} average ${fmt(dayBest.avg)} views.`, a: `Post your strongest content on ${dayBest.k}.` });
+  // 5. watch time vs views
+  const r = cur.filter(p => p.avg_watch_ms && p.views != null);
+  const c = corr(r.map(p => p.avg_watch_ms), r.map(p => Math.log(1 + p.views)));
+  if (c != null && c > 0.3) {
+    const s = [...r].sort((a, b) => b.avg_watch_ms - a.avg_watch_ms), q = Math.max(2, Math.floor(s.length / 3));
+    out.push({ tone: "info", k: "Watch time", t: `Reels people watch longer tend to get more views`, p: `Your top-third Reels by watch time average ${fmt(avg(s.slice(0, q).map(p => p.views)))} views; the bottom third ${fmt(avg(s.slice(-q).map(p => p.views)))}.`, a: "Hook in the first 2 seconds, cut slow parts, and keep Reels short enough to finish." });
+  }
+  // 6. saves & shares
+  const ssr = sum(cur.map(p => (p.saves || 0) + (p.shares || 0))) / (sum(cur.map(p => p.reach)) || 1);
+  if (ssr < 0.01) out.push({ tone: "bad", k: "Engagement", t: `Very few saves and shares (${pct(ssr, 2)} of reach)`, p: "Saves and shares are among the strongest signals for Instagram to push a Reel to more people.", a: "End with a prompt: “Send this to someone who…” or “Save for later”." });
+  // 7. followers per views
+  const fc = followerChange(S.range === "all" ? null : +S.range), views = sum(cur.map(p => p.views));
+  const follows = sum(cur.map(p => p.follows));
+  const gained = follows || fc;
+  if (views > 1000 && gained != null && gained / views * 1000 < 2) out.push({ tone: "bad", k: "Growth", t: `Only ${(Math.max(0, gained) / views * 1000).toFixed(1)} new followers per 1,000 views`, p: "People watch your Reels but don’t follow. Viewers follow when they expect more of the same.", a: "Say “Follow for part 2” and keep a consistent series or character so people know what they’ll get." });
+  // 8. consistency
+  if (S.range !== "7" && cur.length >= 2) {
+    const ts = cur.map(p => +p.ts).sort((a, b) => a - b); let gap = 0;
+    for (let i = 1; i < ts.length; i++) gap = Math.max(gap, (ts[i] - ts[i - 1]) / DAY);
+    const pw = perWeek(cur, S.range === "all" ? null : +S.range);
+    out.push({ tone: pw >= 3 ? "good" : "info", k: "Consistency", t: `${pw.toFixed(1)} posts per week · longest break ${Math.round(gap)} days`,
+      p: pw >= 3 ? "Good rhythm — regular posting keeps your audience warm." : "Accounts that post 3–5 times a week usually grow faster.", a: pw >= 3 ? "Keep it up; consistency beats bursts." : "Aim for at least 3 Reels a week; batch-create on one day." });
+  }
+  return out;
+}
+const insightHTML = i => `<div class="insight ${i.tone}"><div class="k"><i></i>${esc(i.k)}</div><h3>${esc(i.t)}</h3><p>${esc(i.p)}</p><div class="do"><b>Do this:</b> ${esc(i.a)}</div></div>`;
 
 // ---------- tooltip ----------
 const tip = $("#tip");
-function showTip(html, ev) {
-  tip.innerHTML = html; tip.style.display = "block";
-  const r = tip.getBoundingClientRect();
-  let x = ev.clientX + 14, y = ev.clientY + 14;
-  if (x + r.width > innerWidth - 8) x = ev.clientX - r.width - 14;
-  if (y + r.height > innerHeight - 8) y = ev.clientY - r.height - 14;
-  tip.style.left = x + "px"; tip.style.top = y + "px";
-}
-const hideTip = () => tip.style.display = "none";
+function showTip(html, ev) { tip.innerHTML = html; tip.style.display = "block"; const r = tip.getBoundingClientRect(); let x = ev.clientX + 14, y = ev.clientY + 14; if (x + r.width > innerWidth - 8) x = ev.clientX - r.width - 14; if (y + r.height > innerHeight - 8) y = ev.clientY - r.height - 14; tip.style.left = x + "px"; tip.style.top = y + "px"; }
+const hideTip = () => { tip.style.display = "none"; };
 
-// ---------- data filtering ----------
-function filtered() {
-  const { posts, followers } = state.data;
-  const cutoff = state.range === "all" ? 0 : Date.now() - Number(state.range) * 864e5;
-  return {
-    posts: posts.filter(p => new Date(p.timestamp) >= cutoff && (state.type === "all" || p.product_type === state.type)),
-    followers: followers.filter(f => new Date(f.date) >= cutoff - 864e5),
-  };
-}
+// ---------- charts (drawn at real pixel size) ----------
+const observers = [];
+function chart(el, draw) { const s = document.createElementNS("http://www.w3.org/2000/svg", "svg"); el.innerHTML = ""; el.appendChild(s); const ro = new ResizeObserver(() => { if (s.clientWidth > 60 && s.clientHeight > 60) draw(s, s.clientWidth, s.clientHeight); }); ro.observe(s); observers.push(ro); }
+function niceMax(v) { if (!v) return 1; const p = 10 ** Math.floor(Math.log10(v)), f = v / p; return (f <= 1 ? 1 : f <= 2 ? 2 : f <= 2.5 ? 2.5 : f <= 5 ? 5 : 10) * p; }
+const roundTop = (x, y, w, h) => { const r = Math.min(4, w / 2, h); return `M${x},${y + h}V${y + r}Q${x},${y} ${x + r},${y}H${x + w - r}Q${x + w},${y} ${x + w},${y + r}V${y + h}Z`; };
 
-// ---------- charts ----------
-function niceMax(v) { if (!v) return 1; const p = 10 ** Math.floor(Math.log10(v)); return Math.ceil(v / p / (v / p > 5 ? 2 : 1)) * p * (v / p > 5 ? 2 : 1); }
-
-function yAxis(W, H, M, max, ticks = 4) {
-  let s = "";
-  for (let i = 0; i <= ticks; i++) {
-    const v = max * i / ticks, y = H - M.b - (H - M.t - M.b) * i / ticks;
-    s += `<line class="gridline" x1="${M.l}" x2="${W - M.r}" y1="${y}" y2="${y}"/><text x="${M.l - 6}" y="${y + 4}" text-anchor="end">${fmt(v)}</text>`;
-  }
-  return s;
-}
-
-function barRect(x, y, w, h) { // 4px rounded top, square at baseline
-  const r = Math.min(4, w / 2, h);
-  return `M${x},${y + h}V${y + r}Q${x},${y} ${x + r},${y}H${x + w - r}Q${x + w},${y} ${x + w},${y + r}V${y + h}Z`;
-}
-
-function viewsChart(el, posts) {
-  const W = 1100, H = 280, M = { t: 10, r: 10, b: 28, l: 48 };
-  const data = posts.filter(p => p.views != null);
-  if (!data.length) { el.innerHTML = `<p class="muted">No view data yet.</p>`; return; }
-  const max = niceMax(Math.max(...data.map(p => p.views)));
-  const iw = W - M.l - M.r, ih = H - M.t - M.b, step = iw / data.length, bw = Math.max(2, Math.min(28, step - 2));
-  let s = yAxis(W, H, M, max);
-  const labelEvery = Math.ceil(data.length / 10);
-  data.forEach((p, i) => {
-    const h = Math.max(1, p.views / max * ih), x = M.l + i * step + (step - bw) / 2, y = M.t + ih - h;
-    s += `<path class="bar" data-i="${i}" d="${barRect(x, y, bw, h)}"/>`;
-    s += `<rect data-i="${i}" x="${M.l + i * step}" y="${M.t}" width="${step}" height="${ih}" fill="transparent" style="cursor:pointer"/>`;
-    if (i % labelEvery === 0) s += `<text x="${x + bw / 2}" y="${H - 8}" text-anchor="middle">${dateStr(p.timestamp)}</text>`;
+function barsChart(el, items, opt = {}) {
+  if (!items.length) { el.innerHTML = `<div class="empty">No data in this period.</div>`; return; }
+  chart(el, (s, W, H) => {
+    const M = { t: 8, r: 6, b: 24, l: 44 }, iw = W - M.l - M.r, ih = H - M.t - M.b, max = niceMax(Math.max(...items.map(d => d.v)));
+    const step = iw / items.length, bw = Math.max(2, Math.min(36, step - 3));
+    let g = "";
+    for (let i = 0; i <= 4; i++) { const y = M.t + ih - ih * i / 4; g += `<line class="gl" x1="${M.l}" x2="${W - M.r}" y1="${y}" y2="${y}"/><text x="${M.l - 8}" y="${y + 4}" text-anchor="end">${fmt(max * i / 4)}</text>`; }
+    const every = Math.ceil(items.length / Math.max(2, Math.floor(iw / 70)));
+    items.forEach((d, i) => {
+      const h = d.v ? Math.max(2, d.v / max * ih) : 0, x = M.l + i * step + (step - bw) / 2;
+      if (h) g += `<path class="b" data-i="${i}" d="${roundTop(x, M.t + ih - h, bw, h)}"/>`;
+      g += `<rect data-i="${i}" x="${M.l + i * step}" y="${M.t}" width="${step}" height="${ih}" fill="transparent" ${opt.click ? 'style="cursor:pointer"' : ""}/>`;
+      if (i % every === 0) g += `<text x="${x + bw / 2}" y="${H - 6}" text-anchor="middle">${esc(d.label)}</text>`;
+    });
+    s.innerHTML = g;
+    s.onmousemove = ev => { const i = ev.target.dataset.i; s.querySelectorAll(".b").forEach(b => b.classList.toggle("hot", b.dataset.i === i)); if (i == null) return hideTip(); showTip(items[i].tip, ev); };
+    s.onmouseleave = () => { hideTip(); s.querySelectorAll(".b").forEach(b => b.classList.remove("hot")); };
+    if (opt.click) s.onclick = ev => { const i = ev.target.dataset.i; if (i != null) opt.click(items[i]); };
   });
-  el.innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Views per post">${s}</svg>`;
-  const svg = el.querySelector("svg");
-  svg.addEventListener("mousemove", ev => {
-    const i = ev.target.dataset.i; svg.querySelectorAll(".bar").forEach(b => b.classList.toggle("hot", b.dataset.i === i));
-    if (i == null) return hideTip();
-    const p = data[i];
-    showTip(`<div class="muted">${dateStr(p.timestamp)} · ${typeLabel(p)}</div><div>${esc((p.caption || "").slice(0, 80))}</div>
-      <div>Views <b>${fmt(p.views)}</b> · Reach <b>${fmt(p.reach)}</b></div><div>Engagement <b>${pct(p.engagement_rate)}</b></div>`, ev);
-  });
-  svg.addEventListener("mouseleave", () => { hideTip(); svg.querySelectorAll(".bar").forEach(b => b.classList.remove("hot")); });
-  svg.addEventListener("click", ev => { const i = ev.target.dataset.i; if (i != null && data[i].permalink) open(data[i].permalink, "_blank"); });
 }
-
-function followersChart(el, rows) {
-  const W = 540, H = 240, M = { t: 10, r: 12, b: 28, l: 48 };
-  if (rows.length < 2) { el.innerHTML = `<p class="muted">Follower history builds up as you sync daily.</p>`; return; }
-  const vals = rows.map(r => r.followers), lo = Math.min(...vals), hi = Math.max(...vals);
-  const pad = Math.max(1, (hi - lo) * 0.1), min = Math.max(0, Math.floor((lo - pad) / 10) * 10), max = Math.ceil((hi + pad) / 10) * 10;
-  const iw = W - M.l - M.r, ih = H - M.t - M.b;
-  const X = i => M.l + i / (rows.length - 1) * iw, Y = v => M.t + ih - (v - min) / (max - min) * ih;
-  let s = "";
-  for (let i = 0; i <= 4; i++) { const v = min + (max - min) * i / 4, y = Y(v); s += `<line class="gridline" x1="${M.l}" x2="${W - M.r}" y1="${y}" y2="${y}"/><text x="${M.l - 6}" y="${y + 4}" text-anchor="end">${fmt(v)}</text>`; }
-  [0, Math.floor(rows.length / 2), rows.length - 1].forEach(i => s += `<text x="${X(i)}" y="${H - 8}" text-anchor="${i === 0 ? "start" : i === rows.length - 1 ? "end" : "middle"}">${dateStr(rows[i].date)}</text>`);
-  s += `<path class="line" d="${rows.map((r, i) => (i ? "L" : "M") + X(i) + "," + Y(r.followers)).join("")}"/>`;
-  s += `<line class="cross" id="fx" y1="${M.t}" y2="${M.t + ih}" style="display:none"/><circle class="dot" id="fd" r="5" style="display:none"/>`;
-  s += `<rect x="${M.l}" y="${M.t}" width="${iw}" height="${ih}" fill="transparent"/>`;
-  el.innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Followers over time">${s}</svg>`;
-  const svg = el.querySelector("svg"), fx = svg.querySelector("#fx"), fd = svg.querySelector("#fd");
-  svg.addEventListener("mousemove", ev => {
-    const pt = svg.createSVGPoint(); pt.x = ev.clientX; pt.y = ev.clientY;
-    const loc = pt.matrixTransform(svg.getScreenCTM().inverse());
-    const i = Math.max(0, Math.min(rows.length - 1, Math.round((loc.x - M.l) / iw * (rows.length - 1))));
-    const x = X(i), y = Y(rows[i].followers);
-    fx.setAttribute("x1", x); fx.setAttribute("x2", x); fx.style.display = ""; fd.setAttribute("cx", x); fd.setAttribute("cy", y); fd.style.display = "";
-    showTip(`<div class="muted">${dateStr(rows[i].date)}</div>Followers <b>${rows[i].followers.toLocaleString()}</b>`, ev);
+function lineChart(el, pts, label) {
+  if (pts.length < 2) { el.innerHTML = `<div class="empty">The line appears after 2+ days of data. It grows with every sync.</div>`; return; }
+  chart(el, (s, W, H) => {
+    const M = { t: 10, r: 10, b: 24, l: 44 }, iw = W - M.l - M.r, ih = H - M.t - M.b;
+    const vs = pts.map(p => p.v), lo = Math.min(...vs), hi = Math.max(...vs), pad = Math.max(1, (hi - lo) * .15), mn = Math.max(0, Math.floor(lo - pad)), mx = Math.ceil(hi + pad);
+    const X = i => M.l + i / (pts.length - 1) * iw, Y = v => M.t + ih - (v - mn) / (mx - mn) * ih;
+    let g = "";
+    for (let i = 0; i <= 4; i++) { const v = mn + (mx - mn) * i / 4; g += `<line class="gl" x1="${M.l}" x2="${W - M.r}" y1="${Y(v)}" y2="${Y(v)}"/><text x="${M.l - 8}" y="${Y(v) + 4}" text-anchor="end">${fmt(v)}</text>`; }
+    [0, pts.length - 1].forEach(i => g += `<text x="${X(i)}" y="${H - 6}" text-anchor="${i ? "end" : "start"}">${dShort(pts[i].d)}</text>`);
+    g += `<path class="ln" d="${pts.map((p, i) => (i ? "L" : "M") + X(i) + "," + Y(p.v)).join("")}"/><line class="cross" y1="${M.t}" y2="${M.t + ih}" style="display:none"/><circle class="dot" r="5" style="display:none"/><rect x="${M.l}" y="${M.t}" width="${iw}" height="${ih}" fill="transparent"/>`;
+    s.innerHTML = g;
+    const cr = s.querySelector(".cross"), dt = s.querySelector(".dot");
+    s.onmousemove = ev => { const r = s.getBoundingClientRect(), i = Math.max(0, Math.min(pts.length - 1, Math.round((ev.clientX - r.left - M.l) / iw * (pts.length - 1)))); cr.setAttribute("x1", X(i)); cr.setAttribute("x2", X(i)); cr.style.display = ""; dt.setAttribute("cx", X(i)); dt.setAttribute("cy", Y(pts[i].v)); dt.style.display = ""; showTip(`<div class="muted">${dShort(pts[i].d)}</div>${label} <b>${pts[i].v.toLocaleString()}</b>`, ev); };
+    s.onmouseleave = () => { hideTip(); cr.style.display = dt.style.display = "none"; };
   });
-  svg.addEventListener("mouseleave", () => { hideTip(); fx.style.display = fd.style.display = "none"; });
 }
-
-function heatmap(el, posts) {
-  const days = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"], blocks = ["12–4a", "4–8a", "8–12p", "12–4p", "4–8p", "8–12a"];
-  const cells = days.map(() => blocks.map(() => []));
-  posts.forEach(p => { if (p.views == null) return; const d = new Date(p.timestamp); cells[(d.getDay() + 6) % 7][Math.floor(d.getHours() / 4)].push(p.views); });
+function rowsHTML(items, valFn, tipFn) {
+  if (!items.length) return `<div class="empty">Not enough posts yet (needs 2+ posts per item).</div>`;
+  const max = Math.max(...items.map(d => d.avg));
+  return `<div class="rows">${items.map(d => `<div class="row" title="${esc(tipFn ? tipFn(d) : "")}"><div class="name">${esc(d.k)}</div><div class="track"><div class="fill" style="width:${Math.max(2, d.avg / max * 100)}%"></div></div><div class="val">${valFn(d)}</div></div>`).join("")}</div>`;
+}
+function heatHTML(posts) {
+  const cells = DAYS.map(() => BLOCKS.map(() => []));
+  posts.forEach(p => { if (p.views != null) cells[(p.ts.getDay() + 6) % 7][Math.floor(p.ts.getHours() / 4)].push(p.views); });
   const avgs = cells.map(r => r.map(c => c.length ? avg(c) : null)), max = Math.max(1, ...avgs.flat().filter(v => v != null));
-  const W = 540, H = 250, M = { t: 6, r: 4, b: 22, l: 40 }, cw = (W - M.l - M.r) / blocks.length, ch = (H - M.t - M.b) / 7;
   const shade = v => v == null ? "var(--seq-0)" : `var(--seq-${1 + Math.min(5, Math.floor(v / max * 5.999))})`;
-  let s = "";
-  days.forEach((d, r) => {
-    s += `<text x="${M.l - 6}" y="${M.t + r * ch + ch / 2 + 4}" text-anchor="end">${d}</text>`;
-    blocks.forEach((b, c) => s += `<rect class="cell" data-r="${r}" data-c="${c}" x="${M.l + c * cw}" y="${M.t + r * ch}" width="${cw}" height="${ch}" rx="4" fill="${shade(avgs[r][c])}"/>`);
-  });
-  blocks.forEach((b, c) => s += `<text x="${M.l + c * cw + cw / 2}" y="${H - 6}" text-anchor="middle">${b}</text>`);
-  const steps = [1, 2, 3, 4, 5, 6].map(i => `<span class="sw" style="background:var(--seq-${i})"></span>`).join("");
-  el.innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Average views by day and time">${s}</svg>
-    <div class="legend-scale">Avg views: low ${steps} high <span class="sw" style="background:var(--seq-0);margin-left:12px"></span> no posts</div>`;
-  const svg = el.querySelector("svg");
-  svg.addEventListener("mousemove", ev => {
-    const t = ev.target; svg.querySelectorAll(".cell").forEach(c => c.classList.toggle("hot", c === t));
-    if (!t.dataset.r) return hideTip();
-    const n = cells[t.dataset.r][t.dataset.c].length;
-    showTip(`<div class="muted">${days[t.dataset.r]} ${blocks[t.dataset.c]}</div>${n ? `Avg views <b>${fmt(avgs[t.dataset.r][t.dataset.c])}</b><br>${n} post${n > 1 ? "s" : ""}` : "No posts in this slot"}`, ev);
-  });
-  svg.addEventListener("mouseleave", () => { hideTip(); svg.querySelectorAll(".cell").forEach(c => c.classList.remove("hot")); });
+  return `<div style="display:grid;grid-template-columns:34px repeat(6,minmax(0,1fr));gap:3px;font-size:11px;color:var(--ink3)">
+    ${DAYS.map((d, r) => `<div style="align-self:center">${d}</div>${BLOCKS.map((b, c) => `<div class="hc" data-r="${r}" data-c="${c}" style="height:26px;border-radius:5px;background:${shade(avgs[r][c])}" title="${d} ${b}: ${cells[r][c].length ? fmt(avgs[r][c]) + " avg views · " + cells[r][c].length + " posts" : "no posts"}"></div>`).join("")}`).join("")}
+    <div></div>${BLOCKS.map(b => `<div style="text-align:center">${b}</div>`).join("")}</div>
+    <div class="legend">Avg views: low ${[1, 2, 3, 4, 5, 6].map(i => `<span class="sw" style="background:var(--seq-${i})"></span>`).join("")} high <span class="sw" style="background:var(--seq-0);margin-left:10px"></span> no posts</div>`;
 }
+const thumbHTML = p => /^https:\/\//.test(p.thumb || "") ? `<div class="thumb"><img loading="lazy" src="${esc(p.thumb)}" alt="" onerror="this.remove()"></div>` : `<div class="thumb">▶</div>`;
 
-function formatChart(el, posts) {
-  const groups = {};
-  posts.forEach(p => (groups[typeLabel(p)] ??= []).push(p));
-  const rows = Object.entries(groups).map(([k, ps]) => ({ k, n: ps.length, views: avg(ps.map(p => p.views)), er: avg(ps.map(p => p.engagement_rate)) }))
-    .filter(r => r.views != null).sort((a, b) => b.views - a.views);
-  if (!rows.length) { el.innerHTML = `<p class="muted">No data.</p>`; return; }
-  const W = 540, rh = 44, H = rows.length * rh + 4, L = 80, R = 150, max = Math.max(...rows.map(r => r.views));
-  let s = "";
-  rows.forEach((r, i) => {
-    const w = Math.max(2, r.views / max * (W - L - R)), y = i * rh + 8, h = 24;
-    s += `<text x="0" y="${y + 16}" style="fill:var(--text-primary);font-size:13px">${r.k}</text>`;
-    s += `<path class="bar" data-i="${i}" d="M${L},${y}H${L + w - 4}Q${L + w},${y} ${L + w},${y + 4}V${y + h - 4}Q${L + w},${y + h} ${L + w - 4},${y + h}H${L}Z"/>`;
-    s += `<text x="${L + w + 8}" y="${y + 16}" style="fill:var(--text-primary);font-size:12px">${fmt(r.views)} views · ${pct(r.er)} eng.</text>`;
-    s += `<rect data-i="${i}" x="0" y="${i * rh}" width="${W}" height="${rh}" fill="transparent"/>`;
-  });
-  el.innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Average views by format">${s}</svg>`;
-  const svg = el.querySelector("svg");
-  svg.addEventListener("mousemove", ev => {
-    const i = ev.target.dataset.i; svg.querySelectorAll(".bar").forEach(b => b.classList.toggle("hot", b.dataset.i === i));
-    if (i == null) return hideTip(); const r = rows[i];
-    showTip(`<b>${r.k}</b> · ${r.n} posts<br>Avg views <b>${fmt(r.views)}</b><br>Avg engagement <b>${pct(r.er)}</b>`, ev);
-  });
-  svg.addEventListener("mouseleave", () => { hideTip(); svg.querySelectorAll(".bar").forEach(b => b.classList.remove("hot")); });
-}
-
-// ---------- table ----------
-const COLS = [
-  ["caption", "Post"], ["type", "Type"], ["timestamp", "Date"], ["views", "Views"], ["reach", "Reach"],
-  ["likes", "Likes"], ["comments", "Comments"], ["saves", "Saves"], ["shares", "Shares"], ["avg_watch_ms", "Avg watch"], ["engagement_rate", "Eng. rate"],
-];
-function table(el, posts) {
-  const { key, dir } = state.sort;
-  const rows = posts.map(p => ({ ...p, type: typeLabel(p) })).sort((a, b) => {
-    const x = a[key], y = b[key]; if (x == null) return 1; if (y == null) return -1;
-    return (x > y ? 1 : x < y ? -1 : 0) * dir;
-  }).slice(0, 25);
-  const cell = (p, k) => k === "caption" ? `<a href="${esc(p.permalink)}" target="_blank" rel="noopener">${esc((p.caption || "(no caption)").slice(0, 70))}</a>`
-    : k === "timestamp" ? dateStr(p.timestamp) : k === "engagement_rate" ? pct(p[k]) : k === "avg_watch_ms" ? secs(p[k]) : k === "type" ? p.type : fmt(p[k]);
-  el.innerHTML = `<table><thead><tr>${COLS.map(([k, l]) => `<th data-k="${k}" ${k === key ? `aria-sort="${dir > 0 ? "ascending" : "descending"}"` : ""}>${l}${k === key ? (dir > 0 ? " ↑" : " ↓") : ""}</th>`).join("")}</tr></thead>
-    <tbody>${rows.map(p => `<tr>${COLS.map(([k]) => `<td>${cell(p, k)}</td>`).join("")}</tr>`).join("")}</tbody></table>`;
-  el.querySelectorAll("th").forEach(th => th.onclick = () => {
-    const k = th.dataset.k; state.sort = { key: k, dir: state.sort.key === k ? -state.sort.dir : -1 }; table(el, posts);
-  });
-}
-
-// ---------- render ----------
-function render() {
-  const d = state.data, main = $("#main");
-  $("#banner").innerHTML = d.mode === "demo" ? `<div class="banner"><b>Demo data</b>: these numbers are simulated. Add your Instagram token as the <code>IG_ACCESS_TOKEN</code> secret in GitHub, then press "Sync now" → "Run workflow".</div>` : "";
-  const uname = d.followers.at(-1)?.username;
-  $("#title").textContent = uname ? `@${uname}` : "Instagram Analytics";
-  $("#lastSync").textContent = d.last_sync ? `Last synced ${new Date(d.last_sync).toLocaleString()}` : "Not synced yet";
-  if (!d.posts.length) { main.innerHTML = `<div class="card empty"><h2>No data yet</h2><p class="muted">Press "Sync now" to fetch your data, then reload in a minute.</p></div>`; return; }
-
-  const { posts, followers } = filtered();
-  const fNow = followers.at(-1)?.followers, fStart = followers[0]?.followers, fDelta = fNow != null && fStart != null ? fNow - fStart : null;
-  const reels = posts.filter(p => p.product_type === "REELS");
-  const delta = fDelta == null ? "" : `<div class="delta ${fDelta >= 0 ? "up" : "down"}">${fDelta >= 0 ? "▲ +" : "▼ "}${fDelta.toLocaleString()} in range</div>`;
-  const best = [...posts].filter(p => p.views != null).sort((a, b) => b.views - a.views)[0];
-
-  main.innerHTML = `
+// ---------- views ----------
+function overview() {
+  const { cur, prev, days } = windowed();
+  const V = sum(cur.map(p => p.views)), R = avg(cur.map(p => p.reach)), ER = sum(cur.map(p => p.inter)) / (sum(cur.map(p => p.reach)) || 1), W = avg(cur.filter(p => p.avg_watch_ms).map(p => p.avg_watch_ms));
+  const pV = prev ? sum(prev.map(p => p.views)) : null, pR = prev ? avg(prev.map(p => p.reach)) : null, pER = prev && prev.length ? sum(prev.map(p => p.inter)) / (sum(prev.map(p => p.reach)) || 1) : null, pW = prev ? avg(prev.filter(p => p.avg_watch_ms).map(p => p.avg_watch_ms)) : null;
+  const fNow = S.data.followers.at(-1)?.followers, fc = followerChange(days);
+  const best = [...cur].filter(p => p.views != null).sort((a, b) => b.views - a.views);
+  const chg = pV ? (V - pV) / pV : null;
+  const period = days ? `the last ${days} days` : "all time";
+  const head = !cur.length ? `No posts in ${period}. Try a longer range.` :
+    `In ${period} you got <mark>${fmt(V)} views</mark> from ${cur.length} post${cur.length > 1 ? "s" : ""}${chg != null ? `, ${chg >= 0 ? "up" : "down"} ${Math.abs(chg * 100).toFixed(0)}% on the period before` : ""}.${best[0] ? ` Your best: “${esc((best[0].caption || "untitled").replace(/#[\p{L}\p{N}_]+/gu, "").trim().slice(0, 48))}” with ${fmt(best[0].views)}.` : ""}`;
+  // daily views by post date
+  const n = days || Math.max(7, Math.ceil((Date.now() - Math.min(...S.data.posts.map(p => +p.ts))) / DAY) + 1);
+  const byDay = []; for (let i = n - 1; i >= 0; i--) { const d = new Date(Date.now() - i * DAY); byDay.push({ key: d.toDateString(), d, v: 0, posts: [] }); }
+  const idx = new Map(byDay.map((b, i) => [b.key, i]));
+  cur.forEach(p => { const i = idx.get(p.ts.toDateString()); if (i != null) { byDay[i].v += p.views || 0; byDay[i].posts.push(p); } });
+  const items = byDay.map(b => ({ v: b.v, label: dShort(b.d), posts: b.posts, tip: `<div class="muted">${dShort(b.d)}</div>${b.posts.length ? `<b>${fmt(b.v)}</b> views · ${b.posts.length} post${b.posts.length > 1 ? "s" : ""}<br>${b.posts.slice(0, 3).map(p => esc((p.caption || "").slice(0, 40))).join("<br>")}<div class="faint" style="margin-top:4px">Click to open</div>` : "No posts"}` }));
+  const ins = insights(cur, prev);
+  $("#main").innerHTML = `
+    <div class="headline">${head}</div>
     <div class="kpis">
-      <div class="card kpi"><div class="label">Followers</div><div class="value">${fmt(fNow)}</div>${delta}</div>
-      <div class="card kpi"><div class="label">Total views · ${posts.length} posts</div><div class="value">${fmt(sum(posts.map(p => p.views)))}</div></div>
-      <div class="card kpi"><div class="label">Avg reach per post</div><div class="value">${fmt(avg(posts.map(p => p.reach)))}</div></div>
-      <div class="card kpi"><div class="label">Avg engagement rate</div><div class="value">${pct(avg(posts.map(p => p.engagement_rate)))}</div></div>
-      <div class="card kpi"><div class="label">Avg Reel watch time</div><div class="value">${secs(avg(reels.map(p => p.avg_watch_ms)))}</div></div>
+      <div class="card kpi"><div class="l">Views</div><div class="v num">${fmt(V)}</div><div class="d">${delta(V, pV)}</div></div>
+      <div class="card kpi"><div class="l">Avg reach / post</div><div class="v num">${fmt(R)}</div><div class="d">${delta(R, pR)}</div></div>
+      <div class="card kpi"><div class="l">Engagement rate</div><div class="v num">${pct(ER)}</div><div class="d">${delta(ER, pER)}</div></div>
+      <div class="card kpi"><div class="l">Avg watch time</div><div class="v num">${secs(W)}</div><div class="d">${delta(W, pW)}</div></div>
+      <div class="card kpi"><div class="l">Followers</div><div class="v num">${fmt(fNow)}</div><div class="d">${fc == null ? `<span class="faint">tracking started</span>` : `<span class="delta ${fc > 0 ? "up" : fc < 0 ? "down" : "flat"}">${fc > 0 ? "▲ +" : fc < 0 ? "▼ " : "● "}${fc}</span> <span class="faint">${days ? `in ${days}d` : "total"}</span>`}</div></div>
     </div>
-    <div class="card full"><h2>Views per post</h2><div class="sub">Hover for details · click a bar to open the post${best ? ` · best: “${esc((best.caption || "").slice(0, 40))}” (${fmt(best.views)})` : ""}</div><div id="c-views"></div></div>
-    <div class="grid2">
-      <div class="card"><h2>Best time to post</h2><div class="sub">Average views by day and time you posted (your local time)</div><div id="c-heat"></div></div>
-      <div class="card"><h2>Which format works best</h2><div class="sub">Average views per post, by format</div><div id="c-format"></div>
-        <h2 style="margin-top:20px">Followers</h2><div class="sub">Grows one point per daily sync</div><div id="c-followers"></div></div>
-    </div>
-    <div class="card full"><h2>Top posts</h2><div class="sub">Click a column to sort · engagement = (likes + comments + saves + shares) ÷ reach</div><div id="c-table" style="overflow-x:auto"></div></div>`;
-  viewsChart($("#c-views"), posts);
-  heatmap($("#c-heat"), posts);
-  formatChart($("#c-format"), posts);
-  followersChart($("#c-followers"), followers);
-  table($("#c-table"), posts);
+    <div class="card" style="margin-bottom:14px"><h2>Views by day posted</h2><div class="sub">Total views of the posts published each day · hover for details, click to open</div><div class="fig" id="fViews"></div></div>
+    <div class="card" style="margin-bottom:14px"><h2>Key insights</h2><div class="sub">Found automatically in your data · patterns, not guarantees</div>
+      ${ins.length ? `<div class="ins">${ins.map(insightHTML).join("")}</div>` : `<div class="empty">Not enough posts in this period to find patterns. Try 90D or All.</div>`}</div>
+    <div class="card"><h2>Top posts</h2><div class="sub">Compared with your typical post (median ${fmt(S.data.med)} views)</div>
+      <div class="toptiles">${best.slice(0, 3).map(p => `<button class="tile" data-id="${esc(p.id)}">${thumbHTML(p)}<div><div class="cap">${esc(p.caption || "(no caption)")}</div><div class="m num">${fmt(p.views)} views · ${pct(p.er)} eng.</div><div style="margin-top:6px">${badge(p.score, p.top)}</div></div></button>`).join("") || `<div class="empty">No posts yet.</div>`}</div></div>`;
+  barsChart($("#fViews"), items, { click: d => d.posts[0] && openPost(d.posts.sort((a, b) => b.views - a.views)[0].id) });
 }
 
-function bindSeg(id, key) {
-  $(id).addEventListener("click", e => {
-    const b = e.target.closest("button"); if (!b) return;
-    state[key] = b.dataset.v; $(id).querySelectorAll("button").forEach(x => x.setAttribute("aria-pressed", x === b)); render();
-  });
+function content() {
+  const { cur } = windowed();
+  let list = cur.filter(p => (S.type === "all" || p.product_type === S.type) && (!S.q || (p.caption || "").toLowerCase().includes(S.q.toLowerCase())));
+  const key = { views: p => p.views, reach: p => p.reach, er: p => p.er, watch: p => p.avg_watch_ms, date: p => +p.ts, ssr: p => p.ssr }[S.sort];
+  list = [...list].sort((a, b) => (key(b) ?? -1) - (key(a) ?? -1));
+  const tags = groupAvg(cur, p => p.tags).slice(0, 8), words = groupAvg(cur, p => p.words).filter(e => e.n < cur.length * 0.8).slice(0, 8);
+  const fmts = groupAvg(cur, p => typeLabel(p), 1);
+  const lens = groupAvg(cur, p => p.capLen < 40 ? "Short (<40 chars)" : p.capLen < 100 ? "Medium (40–100)" : "Long (100+)", 1);
+  $("#main").innerHTML = `
+    <div class="card" style="margin-bottom:14px">
+      <div class="toolbar">
+        <input id="q" type="search" placeholder="Search captions…" value="${esc(S.q)}" aria-label="Search captions">
+        <select id="type" aria-label="Post type"><option value="all">All types</option><option value="REELS">Reels</option><option value="FEED">Feed posts</option></select>
+        <select id="sort" aria-label="Sort by"><option value="views">Most views</option><option value="reach">Most reach</option><option value="er">Best engagement</option><option value="ssr">Most saves + shares</option><option value="watch">Longest watch time</option><option value="date">Newest</option></select>
+        <span class="faint" style="font-size:13px">${list.length} posts</span>
+      </div>
+      <div class="plist">
+        <div class="prow head"><div></div><div>Post</div><div class="c">Views</div><div class="c">Reach</div><div class="c">Eng.</div><div class="c">Saves+Sh.</div><div class="c">Watch</div><div class="c">vs typical</div></div>
+        ${list.map(p => `<button class="prow" data-id="${esc(p.id)}">${thumbHTML(p)}<div class="info"><div class="cap">${esc(p.caption || "(no caption)")}</div><div class="dt">${typeLabel(p)} · ${dLong(p.ts)}</div></div>
+          <div class="c"><span class="lab">Views</span>${fmt(p.views)}</div><div class="c"><span class="lab">Reach</span>${fmt(p.reach)}</div><div class="c"><span class="lab">Eng.</span>${pct(p.er)}</div>
+          <div class="c"><span class="lab">Saves+Sh.</span>${fmt((p.saves || 0) + (p.shares || 0))}</div><div class="c"><span class="lab">Watch</span>${secs(p.avg_watch_ms)}</div><div class="c bc">${badge(p.score, p.top)}</div></button>`).join("") || `<div class="empty">No posts match.</div>`}
+      </div>
+    </div>
+    <div class="grid g2">
+      <div class="card"><h2>Topics &amp; characters</h2><div class="sub">Words in your captions · average views of posts using them</div>${rowsHTML(words, d => `${fmt(d.avg)} · ${d.n} posts`)}</div>
+      <div class="card"><h2>Hashtags</h2><div class="sub">Average views of posts using each hashtag (2+ posts)</div>${rowsHTML(tags, d => `${fmt(d.avg)} · ${d.n} posts`)}</div>
+    </div>
+    <div class="grid g2">
+      <div class="card"><h2>Best time to post</h2><div class="sub">Average views by day and time you posted (your local time)</div>${heatHTML(cur)}</div>
+      <div class="card"><h2>Format</h2><div class="sub">Average views per post</div>${rowsHTML(fmts, d => `${fmt(d.avg)} · ${d.n}`)}
+        <h2 style="margin-top:22px">Caption length</h2><div class="sub">Average views by caption length (without hashtags)</div>${rowsHTML(lens, d => `${fmt(d.avg)} · ${d.n}`)}</div>
+    </div>`;
+  $("#type").value = S.type; $("#sort").value = S.sort;
+  const q = $("#q"); q.oninput = () => { S.q = q.value; const pos = q.selectionStart; content(); const n = $("#q"); n.focus(); n.setSelectionRange(pos, pos); };
+  $("#type").onchange = e => { S.type = e.target.value; content(); };
+  $("#sort").onchange = e => { S.sort = e.target.value; content(); };
 }
-bindSeg("#rangeSeg", "range"); bindSeg("#typeSeg", "type");
 
-// On GitHub Pages there is no server: "Sync now" opens the GitHub Action's "Run workflow" page.
+function growth() {
+  const { cur, days } = windowed();
+  const f = S.data.followers, daily = S.data.account_daily;
+  const fpts = f.filter(r => !days || new Date(r.date) >= Date.now() - days * DAY - DAY).map(r => ({ d: r.date, v: r.followers }));
+  const fc = followerChange(days), V = sum(cur.map(p => p.views)), Rc = sum(cur.map(p => p.reach)), I = sum(cur.map(p => p.inter)), F = sum(cur.map(p => p.follows));
+  const gained = F || (fc != null && fc > 0 ? fc : 0);
+  const funnel = [["Views", V], ["Accounts reached", Rc], ["Interactions", I], ["New followers", gained]];
+  const fmax = Math.max(1, ...funnel.map(x => x[1]));
+  // posting calendar: last 12 weeks, columns = weeks, rows = Mon..Sun
+  const weeks = 12, today = new Date(); today.setHours(0, 0, 0, 0);
+  const start = new Date(today - ((today.getDay() + 6) % 7) * DAY - (weeks - 1) * 7 * DAY);
+  const counts = new Map(); S.data.posts.forEach(p => { const k = new Date(p.ts).toDateString(); counts.set(k, (counts.get(k) || 0) + 1); });
+  let cal = ""; for (let i = 0; i < weeks * 7; i++) { const d = new Date(+start + i * DAY), c = counts.get(d.toDateString()) || 0, future = d > today;
+    cal += `<div title="${d.toDateString()}: ${c} post${c === 1 ? "" : "s"}" style="background:${future ? "transparent" : c ? `var(--seq-${Math.min(6, 2 + c * 2)})` : "var(--seq-0)"}"></div>`; }
+  const pw = perWeek(cur, days);
+  const reachDaily = daily.filter(r => r.reach != null && (!days || new Date(r.date) >= Date.now() - days * DAY));
+  const newF = daily.filter(r => r.follower_change != null && (!days || new Date(r.date) >= Date.now() - days * DAY));
+  $("#main").innerHTML = `
+    <div class="kpis" style="grid-template-columns:repeat(auto-fit,minmax(170px,1fr))">
+      <div class="card kpi"><div class="l">Followers</div><div class="v num">${fmt(f.at(-1)?.followers)}</div><div class="d faint">${fc == null ? "change shows after a few syncs" : `${fc >= 0 ? "+" : ""}${fc} ${days ? `in ${days}d` : "since tracking began"}`}</div></div>
+      <div class="card kpi"><div class="l">Followers per 1K views</div><div class="v num">${V ? (gained / V * 1000).toFixed(1) : "—"}</div><div class="d faint">how well views turn into fans</div></div>
+      <div class="card kpi"><div class="l">Posts per week</div><div class="v num">${pw.toFixed(1)}</div><div class="d faint">${days ? `last ${days} days` : "since your first post"} · aim for 3+</div></div>
+      <div class="card kpi"><div class="l">Saves + shares rate</div><div class="v num">${pct(sum(cur.map(p => (p.saves || 0) + (p.shares || 0))) / (Rc || 1), 2)}</div><div class="d faint">of accounts reached</div></div>
+    </div>
+    <div class="grid g2">
+      <div class="card"><h2>Follower count</h2><div class="sub">One point per sync day</div><div class="fig sm" id="fFol"></div></div>
+      <div class="card"><h2>From views to followers</h2><div class="sub">How your audience narrows at each step (${days ? `last ${days} days` : "all time"})</div>
+        <div class="rows" style="margin-top:8px">${funnel.map(([k, v], i) => `<div class="row" style="grid-template-columns:minmax(0,10em) minmax(0,1fr) auto"><div class="name">${k}</div><div class="track" style="height:20px"><div class="fill" style="width:${v ? Math.max(1, v / fmax * 100) : 0}%"></div></div><div class="val">${fmt(v)}${i ? ` · ${funnel[i - 1][1] ? pct(v / funnel[i - 1][1]) : "—"}` : ""}</div></div>`).join("")}</div>
+        <div class="faint" style="font-size:12px;margin-top:10px">${F ? "New followers = follows Instagram credits to these posts." : "New followers = change in your follower count."}</div></div>
+    </div>
+    <div class="grid g2">
+      <div class="card"><h2>Posting calendar</h2><div class="sub">Last ${weeks} weeks · each square is a day (Mon at top)</div><div class="cal">${cal}</div>
+        <div class="legend">Posts: <span class="sw" style="background:var(--seq-0)"></span> 0 <span class="sw" style="background:var(--seq-4)"></span> 1 <span class="sw" style="background:var(--seq-6)"></span> 2+</div></div>
+      <div class="card"><h2>Daily account reach</h2><div class="sub">Unique accounts that saw any of your content each day</div><div class="fig sm" id="fReach"></div>
+        ${newF.length ? `<h2 style="margin-top:18px">New followers per day</h2><div class="sub">From Instagram's daily follower metric</div><div class="fig sm" id="fNewF"></div>` : ""}</div>
+    </div>`;
+  lineChart($("#fFol"), fpts, "Followers");
+  if (reachDaily.length) barsChart($("#fReach"), reachDaily.map(r => ({ v: r.reach, label: dShort(r.date), tip: `<div class="muted">${dShort(r.date)}</div>Reach <b>${fmt(r.reach)}</b>` })));
+  else $("#fReach").innerHTML = `<div class="empty">Instagram shares daily account reach for some accounts only (often 100+ followers). It will appear here automatically once available.</div>`;
+  if (newF.length) barsChart($("#fNewF"), newF.map(r => ({ v: r.follower_change, label: dShort(r.date), tip: `<div class="muted">${dShort(r.date)}</div>New followers <b>${r.follower_change}</b>` })));
+}
+
+// ---------- post detail ----------
+function openPost(id) {
+  const p = S.data.posts.find(x => x.id === id); if (!p) return;
+  const all = S.data.posts, cmp = (v, arr, f = fmt) => { const m = median(arr); return v == null || !m ? "" : `${(v / m).toFixed(1)}× your typical (${f(m)})`; };
+  const m = [
+    ["Views", fmt(p.views), cmp(p.views, all.map(x => x.views))], ["Reach", fmt(p.reach), cmp(p.reach, all.map(x => x.reach))],
+    ["Engagement rate", pct(p.er), cmp(p.er, all.map(x => x.er), pct)], ["Likes", fmt(p.likes), ""], ["Comments", fmt(p.comments), ""],
+    ["Saves", fmt(p.saves), ""], ["Shares", fmt(p.shares), ""], ["Avg watch time", secs(p.avg_watch_ms), cmp(p.avg_watch_ms, all.map(x => x.avg_watch_ms), secs)],
+    ["Total watch time", p.total_watch_ms ? (p.total_watch_ms / 3.6e6 >= 1 ? (p.total_watch_ms / 3.6e6).toFixed(1) + " h" : Math.round(p.total_watch_ms / 6e4) + " min") : "—", ""],
+  ];
+  if (p.follows != null) m.push(["Follows from post", fmt(p.follows), ""]);
+  if (p.profile_visits != null) m.push(["Profile visits", fmt(p.profile_visits), ""]);
+  const dlg = $("#dlg");
+  dlg.innerHTML = `<div class="md"><div class="hd">${thumbHTML(p)}<div><div style="margin-bottom:6px">${badge(p.score, p.top)}</div><div style="font-weight:700;font-size:15px">${esc(p.caption || "(no caption)")}</div><div class="muted" style="font-size:13px;margin-top:4px">${typeLabel(p)} · ${dLong(p.ts)}</div></div><button class="x" aria-label="Close">×</button></div>
+    <div class="mgrid">${m.map(([l, v, c]) => `<div><div class="l">${l}</div><div class="v num">${v}</div><div class="c">${c}</div></div>`).join("")}</div>
+    <div style="margin-top:16px;display:flex;gap:8px;flex-wrap:wrap"><a class="btn primary" style="text-decoration:none" href="${esc(p.permalink)}" target="_blank" rel="noopener">Open on Instagram ↗</a></div></div>`;
+  dlg.querySelector(".x").onclick = () => dlg.close();
+  dlg.onclick = e => { if (e.target === dlg) dlg.close(); };
+  dlg.showModal();
+}
+
+// ---------- render & wiring ----------
+function render() {
+  observers.splice(0).forEach(o => o.disconnect()); hideTip();
+  const d = S.data, u = d.followers.at(-1);
+  $("#uname").textContent = u?.username ? "@" + u.username : "Instagram Insights";
+  $("#av").textContent = (u?.username || "I")[0].toUpperCase();
+  const next = (() => { const n = new Date(); for (let i = 0; i < 3; i++) for (const h of [3, 15]) { const t = new Date(Date.UTC(n.getUTCFullYear(), n.getUTCMonth(), n.getUTCDate() + i, h, 47)); if (t > n) return t; } })();
+  $("#umeta").innerHTML = `${u ? `${fmt(u.followers)} followers · ${fmt(u.media_count)} posts · ` : ""}Updated ${d.last_sync ? esc(dLong(d.last_sync)) : "never"} · next ≈ ${next.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" })}`;
+  $("#banner").innerHTML = d.mode === "demo" ? `<div class="banner"><b>Demo data.</b> These numbers are simulated. Add your Instagram token as the <code>IG_ACCESS_TOKEN</code> secret in GitHub, then press “Refresh data”.</div>` : "";
+  document.querySelectorAll(".tab").forEach(t => t.setAttribute("aria-selected", t.dataset.t === S.tab));
+  if (!d.posts.length) { $("#main").innerHTML = `<div class="card empty">No data yet. Press “Refresh data” and reload in a minute.</div>`; return; }
+  ({ overview, content, growth })[S.tab]();
+}
+document.querySelector(".tabs").onclick = e => { const t = e.target.closest(".tab"); if (!t) return; S.tab = t.dataset.t; try { localStorage.setItem("tab", S.tab); } catch {} render(); };
+$("#rangeSeg").onclick = e => { const b = e.target.closest("button"); if (!b) return; S.range = b.dataset.v; $("#rangeSeg").querySelectorAll("button").forEach(x => x.setAttribute("aria-pressed", x === b)); try { localStorage.setItem("range", S.range); } catch {} render(); };
+$("#main").addEventListener("click", e => { const t = e.target.closest("[data-id]"); if (t) openPost(t.dataset.id); });
+
+$("#csvBtn").onclick = () => {
+  const cols = ["timestamp", "type", "caption", "views", "reach", "likes", "comments", "saves", "shares", "engagement_rate", "avg_watch_s", "permalink"];
+  const q = v => { const s = String(v ?? ""); return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s; };
+  const rows = S.data.posts.map(p => [p.timestamp, typeLabel(p), p.caption, p.views, p.reach, p.likes, p.comments, p.saves, p.shares, p.er != null ? (p.er * 100).toFixed(2) + "%" : "", p.avg_watch_ms != null ? (p.avg_watch_ms / 1000).toFixed(1) : "", p.permalink].map(q).join(","));
+  const blob = new Blob(["﻿" + cols.join(",") + "\n" + rows.join("\n")], { type: "text/csv;charset=utf-8" });
+  const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = `instagram-posts-${new Date().toLocaleDateString("en-CA")}.csv`; document.body.appendChild(a); a.click(); a.remove();
+};
 const onPages = location.hostname.endsWith("github.io");
-if (onPages) {
-  const owner = location.hostname.split(".")[0], repo = location.pathname.split("/")[1];
-  $("#syncBtn").onclick = () => open(`https://github.com/${owner}/${repo}/actions/workflows/sync.yml`, "_blank");
-} else
 $("#syncBtn").onclick = async () => {
-  const b = $("#syncBtn"); b.disabled = true; b.textContent = "Syncing…";
-  try {
-    const r = await fetch("/api/sync", { method: "POST" });
-    if (!r.ok) throw new Error((await r.json()).detail || r.statusText);
-    await load();
-  } catch (e) { alert("Sync failed: " + e.message); }
-  b.disabled = false; b.textContent = "Sync now";
+  if (onPages) { const owner = location.hostname.split(".")[0], repo = location.pathname.split("/")[1]; open(`https://github.com/${owner}/${repo}/actions/workflows/sync.yml`, "_blank"); return; }
+  const b = $("#syncBtn"); b.disabled = true; b.textContent = "Refreshing…";
+  try { const r = await fetch("/api/sync", { method: "POST" }); if (!r.ok) throw new Error((await r.json()).detail || r.statusText); await load(); } catch (e) { $("#banner").innerHTML = `<div class="banner">Refresh failed: ${esc(e.message)}</div>`; }
+  b.disabled = false; b.textContent = "Refresh data";
 };
 
-async function load() { state.data = await (await fetch("data.json", { cache: "no-store" })).json(); render(); }
+try { S.tab = localStorage.getItem("tab") || S.tab; S.range = localStorage.getItem("range") || S.range; } catch {}
+$("#rangeSeg").querySelectorAll("button").forEach(x => x.setAttribute("aria-pressed", x.dataset.v === S.range));
+async function load() {
+  try { const r = await fetch("data.json", { cache: "no-store" }); const d = await r.json(); d.account_daily ||= []; S.data = prep(d); render(); }
+  catch (e) { $("#main").innerHTML = `<div class="card empty">Could not load data (${esc(e.message)}).</div>`; }
+}
 load();
+}
 </script>
 </body>
 </html>

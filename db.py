@@ -29,7 +29,22 @@ CREATE TABLE IF NOT EXISTS account_snapshots (
     media_count INTEGER
 );
 CREATE TABLE IF NOT EXISTS meta (key TEXT PRIMARY KEY, value TEXT);
+CREATE TABLE IF NOT EXISTS account_daily (
+    date TEXT PRIMARY KEY,    -- YYYY-MM-DD (Instagram's day)
+    reach INTEGER,
+    follower_change INTEGER   -- new followers that day (Instagram 'follower_count' metric)
+);
 """
+
+# Columns added after the first version; added automatically to older databases.
+NEW_POST_COLUMNS = {"thumb": "TEXT", "follows": "INTEGER", "profile_visits": "INTEGER", "total_watch_ms": "INTEGER"}
+
+
+def _migrate(conn):
+    have = {r[1] for r in conn.execute("PRAGMA table_info(posts)")}
+    for col, typ in NEW_POST_COLUMNS.items():
+        if col not in have:
+            conn.execute(f"ALTER TABLE posts ADD COLUMN {col} {typ}")
 
 
 @contextmanager
@@ -38,6 +53,7 @@ def connect():
     conn.row_factory = sqlite3.Row
     try:
         conn.executescript(SCHEMA)
+        _migrate(conn)
         yield conn
         conn.commit()
     finally:
@@ -47,7 +63,7 @@ def connect():
 def upsert_post(conn, p: dict):
     cols = ["id", "caption", "media_type", "product_type", "permalink", "timestamp",
             "likes", "comments", "views", "reach", "saves", "shares", "avg_watch_ms",
-            "updated_at"]
+            "updated_at", "thumb", "follows", "profile_visits", "total_watch_ms"]
     conn.execute(
         f"INSERT OR REPLACE INTO posts ({','.join(cols)}) VALUES ({','.join('?' * len(cols))})",
         [p.get(c) for c in cols],
@@ -58,6 +74,15 @@ def upsert_snapshot(conn, date, username, followers, media_count):
     conn.execute(
         "INSERT OR REPLACE INTO account_snapshots VALUES (?,?,?,?)",
         (date, username, followers, media_count),
+    )
+
+
+def upsert_account_day(conn, date, reach=None, follower_change=None):
+    conn.execute(
+        "INSERT INTO account_daily (date, reach, follower_change) VALUES (?,?,?) "
+        "ON CONFLICT(date) DO UPDATE SET reach=COALESCE(excluded.reach, reach), "
+        "follower_change=COALESCE(excluded.follower_change, follower_change)",
+        (date, reach, follower_change),
     )
 
 
@@ -77,5 +102,6 @@ def export_data(conn):
     for p in posts:
         interactions = sum(p.get(k) or 0 for k in ("likes", "comments", "saves", "shares"))
         p["engagement_rate"] = round(interactions / p["reach"], 4) if p.get("reach") else None
+    daily = [dict(r) for r in conn.execute("SELECT * FROM account_daily ORDER BY date")]
     return {"mode": get_meta(conn, "mode", "empty"), "last_sync": get_meta(conn, "last_sync"),
-            "posts": posts, "followers": followers}
+            "posts": posts, "followers": followers, "account_daily": daily}
