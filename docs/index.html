@@ -200,7 +200,7 @@ footer { margin-top: 26px; font-size: 12.5px; color: var(--ink3); text-align: ce
     <div class="grow"></div>
     <div class="actions">
       <button class="swbtn" id="swBtn"></button>
-      <button class="btn" id="csvBtn" title="Download all posts as a spreadsheet">Export CSV</button>
+      <button class="btn" id="csvBtn" title="Download all posts as a spreadsheet (opens in Excel / Google Sheets)">Export CSV</button>
       <button class="btn primary" id="syncBtn">Refresh data</button>
     </div>
   </div>
@@ -604,7 +604,7 @@ function render() {
   else { $("#uname").textContent = fbp?.name || "Facebook"; av.innerHTML = ICON.fb(30); }
   const sw = $("#swBtn"); sw.className = "swbtn " + (ig ? "fb" : "ig"); sw.innerHTML = ig ? ICON.fb(24) : ICON.ig(20);
   sw.title = sw.ariaLabel = ig ? "Switch to Facebook" : "Switch to Instagram";
-  $("#csvBtn").hidden = !ig;
+  $("#csvBtn").hidden = false;
   document.querySelector(".tabs").hidden = false;
   const next = (() => { const n = new Date(); for (let i = 0; i < 3; i++) for (const h of [3, 15]) { const t = new Date(Date.UTC(n.getUTCFullYear(), n.getUTCMonth(), n.getUTCDate() + i, h, 47)); if (t > n) return t; } })();
   const counts = ig ? (u ? `${fmt(u.followers)} followers · ${fmt(u.media_count)} posts · ` : "") : (fbp ? `${fmt(fbp.followers)} followers · ${d.facebook.posts.length} posts synced · ` : "");
@@ -631,11 +631,39 @@ $("#rangeSeg").onclick = e => { const b = e.target.closest("button"); if (!b) re
 $("#main").addEventListener("click", e => { const t = e.target.closest("[data-id]"); if (t) openPost(t.dataset.id); });
 
 $("#csvBtn").onclick = () => {
-  const cols = ["timestamp", "type", "caption", "views", "reach", "likes", "comments", "saves", "shares", "engagement_rate", "avg_watch_s", "permalink"];
-  const q = v => { const s = String(v ?? ""); return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s; };
-  const rows = S.data.posts.map(p => [p.timestamp, typeLabel(p), p.caption, p.views, p.reach, p.likes, p.comments, p.saves, p.shares, p.er != null ? (p.er * 100).toFixed(2) + "%" : "", p.avg_watch_ms != null ? (p.avg_watch_ms / 1000).toFixed(1) : "", p.permalink].map(q).join(","));
-  const blob = new Blob(["﻿" + cols.join(",") + "\n" + rows.join("\n")], { type: "text/csv;charset=utf-8" });
-  const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = `instagram-posts-${new Date().toLocaleDateString("en-CA")}.csv`; document.body.appendChild(a); a.click(); a.remove();
+  const src = SRC(), fb = isFB();
+  const pad = n => String(n).padStart(2, "0");
+  const perf = p => p.score == null ? "" : p.top ? "Top performer" : p.score >= 1.5 ? "Above average" : p.score >= 0.67 ? "Average" : "Below average";
+  const n0 = v => v == null ? "" : Math.round(v);
+  const cols = [
+    ["Date", p => `${p.ts.getFullYear()}-${pad(p.ts.getMonth() + 1)}-${pad(p.ts.getDate())}`],
+    ["Time", p => `${pad(p.ts.getHours())}:${pad(p.ts.getMinutes())}`],
+    ["Day", p => p.ts.toLocaleDateString("en-GB", { weekday: "short" })],
+    ["Type", p => typeLabel(p)],
+    [fb ? "Post text" : "Caption", p => (p.caption || "").replace(/#[\p{L}\p{N}_]+/gu, "").replace(/\s+/g, " ").trim()],
+    ["Hashtags", p => p.tags.join(" ")],
+    ["Views", p => n0(p.views)],
+    ["Reach (accounts)", p => n0(p.reach)],
+    [fb ? "Reactions" : "Likes", p => n0(p.likes)],
+    ["Comments", p => n0(p.comments)],
+    ...(fb ? [] : [["Saves", p => n0(p.saves)]]),
+    ["Shares", p => n0(p.shares)],
+    ...(fb ? [["Link clicks", p => n0(p.clicks)]] : []),
+    ["Total interactions", p => n0(p.inter)],
+    ["Engagement rate %", p => p.er == null ? "" : (p.er * 100).toFixed(2)],
+    ...(fb ? [] : [["Avg watch time (sec)", p => p.avg_watch_ms == null ? "" : (p.avg_watch_ms / 1000).toFixed(1)],
+                   ["Total watch time (min)", p => p.total_watch_ms == null ? "" : (p.total_watch_ms / 6e4).toFixed(1)]]),
+    ["Performance", perf],
+    ["x Typical views", p => p.score == null ? "" : p.score.toFixed(1)],
+    ["Link", p => p.permalink || ""],
+  ];
+  const q = v => { const t = String(v ?? ""); return /[",\r\n]/.test(t) ? `"${t.replace(/"/g, '""')}"` : t; };
+  const rows = [...src.posts].sort((a, b) => b.ts - a.ts).map(p => cols.map(([, f]) => q(f(p))).join(","));
+  const who = (fb ? src.followers.length && (S.data.facebook.pages.at(-1) || {}).name : S.data.followers.at(-1)?.username) || src.name;
+  const blob = new Blob(["﻿" + cols.map(c => q(c[0])).join(",") + "\r\n" + rows.join("\r\n")], { type: "text/csv;charset=utf-8" });
+  const a = document.createElement("a"); a.href = URL.createObjectURL(blob);
+  a.download = `${String(who).toLowerCase().replace(/[^a-z0-9]+/g, "-")}-${src.name.toLowerCase()}-posts-${new Date().toLocaleDateString("en-CA")}.csv`;
+  document.body.appendChild(a); a.click(); a.remove();
 };
 const onPages = location.hostname.endsWith("github.io");
 $("#syncBtn").onclick = async () => {
