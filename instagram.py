@@ -47,7 +47,7 @@ class InstagramClient:
     def _get(self, path_or_url, params=None, retries=3):
         url = path_or_url if path_or_url.startswith("http") else f"{self.root}/{path_or_url}"
         params = dict(params or {})
-        if "access_token=" not in url:
+        if "access_token=" not in url and "access_token" not in params:
             params["access_token"] = self.token
         for attempt in range(retries):
             r = self.session.get(url, params=params, timeout=30)

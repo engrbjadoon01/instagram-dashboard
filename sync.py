@@ -27,6 +27,38 @@ def export():
     print(f"Wrote {DATA_JSON}")
 
 
+def sync_facebook(client, conn, now):
+    """Facebook Pages: never lets a Facebook problem stop the Instagram sync."""
+    if not client.facebook_token:
+        db.set_meta(conn, "fb_status", "Facebook needs a Facebook-login token (starts with EAA).")
+        return
+    from facebook import FacebookClient
+    try:
+        fb = FacebookClient(client)
+        pages = fb.pages()
+        print(f"Facebook pages: {[p['name'] for p in pages]}")
+        for page in pages:
+            conn.execute("INSERT OR REPLACE INTO fb_pages VALUES (?,?,?,?)",
+                         (now.date().isoformat(), page["id"], page["name"],
+                          page.get("followers_count") or page.get("fan_count")))
+            posts = fb.posts(page)
+            for p in posts:
+                p["updated_at"] = now.isoformat()
+                db.upsert_fb_post(conn, p)
+            days = fb.daily(page)
+            for d, vals in days.items():
+                db.upsert_fb_daily(conn, d, page["id"], vals)
+            print(f"  {page['name']}: {len(posts)} posts, {len(days)} days of page metrics")
+        status = "" if pages else "No Facebook Pages visible to this token."
+        if "read_insights" in fb.missing:
+            status = "missing_read_insights"
+        print(f"  unavailable metric names: {sorted(fb.missing)}")
+        db.set_meta(conn, "fb_status", status)
+    except Exception as e:  # noqa: BLE001
+        print(f"Facebook sync skipped: {e}")
+        db.set_meta(conn, "fb_status", f"Facebook sync failed: {e}")
+
+
 def sync():
     client = InstagramClient()
     now = datetime.now(timezone.utc)
@@ -71,6 +103,7 @@ def sync():
         for d in dates:
             db.upsert_account_day(conn, d, series.get("reach", {}).get(d), series.get("follower_count", {}).get(d))
         print(f"Account daily series: {list(series)} ({len(dates)} days)")
+        sync_facebook(client, conn, now)
         db.set_meta(conn, "mode", "live")
         db.set_meta(conn, "last_sync", now.isoformat())
     print("Done.")

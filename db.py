@@ -36,6 +36,17 @@ CREATE TABLE IF NOT EXISTS account_daily (
 );
 """
 
+FB_SCHEMA = """
+CREATE TABLE IF NOT EXISTS fb_pages (date TEXT, page_id TEXT, name TEXT, followers INTEGER, PRIMARY KEY (date, page_id));
+CREATE TABLE IF NOT EXISTS fb_posts (
+    id TEXT PRIMARY KEY, page_id TEXT, message TEXT, created TEXT, permalink TEXT, picture TEXT, status_type TEXT,
+    reactions INTEGER, comments INTEGER, shares INTEGER, views INTEGER, reach INTEGER, clicks INTEGER, video_views INTEGER,
+    updated_at TEXT
+);
+CREATE TABLE IF NOT EXISTS fb_daily (date TEXT, page_id TEXT, views INTEGER, reach INTEGER, engagements INTEGER,
+    new_follows INTEGER, page_visits INTEGER, PRIMARY KEY (date, page_id));
+"""
+
 # Columns added after the first version; added automatically to older databases.
 NEW_POST_COLUMNS = {"thumb": "TEXT", "follows": "INTEGER", "profile_visits": "INTEGER", "total_watch_ms": "INTEGER"}
 
@@ -53,6 +64,7 @@ def connect():
     conn.row_factory = sqlite3.Row
     try:
         conn.executescript(SCHEMA)
+        conn.executescript(FB_SCHEMA)
         _migrate(conn)
         yield conn
         conn.commit()
@@ -86,6 +98,22 @@ def upsert_account_day(conn, date, reach=None, follower_change=None):
     )
 
 
+FB_POST_COLS = ["id", "page_id", "message", "created", "permalink", "picture", "status_type", "reactions",
+                "comments", "shares", "views", "reach", "clicks", "video_views", "updated_at"]
+FB_DAILY_COLS = ["views", "reach", "engagements", "new_follows", "page_visits"]
+
+
+def upsert_fb_post(conn, p):
+    conn.execute(f"INSERT OR REPLACE INTO fb_posts ({','.join(FB_POST_COLS)}) VALUES ({','.join('?' * len(FB_POST_COLS))})",
+                 [p.get(c) for c in FB_POST_COLS])
+
+
+def upsert_fb_daily(conn, date, page_id, vals):
+    sets = ", ".join(f"{c}=COALESCE(excluded.{c}, {c})" for c in FB_DAILY_COLS)
+    conn.execute(f"INSERT INTO fb_daily (date, page_id, {','.join(FB_DAILY_COLS)}) VALUES (?,?,{','.join('?' * len(FB_DAILY_COLS))}) "
+                 f"ON CONFLICT(date, page_id) DO UPDATE SET {sets}", [date, page_id] + [vals.get(c) for c in FB_DAILY_COLS])
+
+
 def set_meta(conn, key, value):
     conn.execute("INSERT OR REPLACE INTO meta VALUES (?,?)", (key, str(value)))
 
@@ -103,5 +131,11 @@ def export_data(conn):
         interactions = sum(p.get(k) or 0 for k in ("likes", "comments", "saves", "shares"))
         p["engagement_rate"] = round(interactions / p["reach"], 4) if p.get("reach") else None
     daily = [dict(r) for r in conn.execute("SELECT * FROM account_daily ORDER BY date")]
+    fb = {
+        "status": get_meta(conn, "fb_status", ""),
+        "pages": [dict(r) for r in conn.execute("SELECT * FROM fb_pages ORDER BY date")],
+        "posts": [dict(r) for r in conn.execute("SELECT * FROM fb_posts ORDER BY created")],
+        "daily": [dict(r) for r in conn.execute("SELECT * FROM fb_daily ORDER BY date")],
+    }
     return {"mode": get_meta(conn, "mode", "empty"), "last_sync": get_meta(conn, "last_sync"),
-            "posts": posts, "followers": followers, "account_daily": daily}
+            "posts": posts, "followers": followers, "account_daily": daily, "facebook": fb}
