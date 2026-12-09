@@ -116,8 +116,10 @@ const s1 = `<div class="scene" id="s1" style="background:#ECE4D4;">
 
 /* ================= S2: the date, the film ================= */
 const s2 = sheetWrap("s2w", "#1F1D1B", `
-    <img src="${IMG("cinema.jpg")}" style="position:absolute; left:-80px; top:-60px; width:2100px; opacity:0.2; filter:grayscale(1);" alt="" />
+    <img id="s2bg" src="${IMG("cinema.jpg")}" style="position:absolute; left:-80px; top:-60px; width:2300px; opacity:0.26; filter:grayscale(1);" alt="" />
     <div id="s2in" style="position:absolute; inset:0;">
+    ${news("s2nw", "Avengers: Doomsday is scheduled to be released in the United States on December 18.", 1100, 300, 560, -4)}
+    ${news("s2nw2", "It will be part of Phase Six of the MCU.", 560, 410, 380, 5)}
     ${taped("s2cin", "cinema.jpg", 1010, 110, 800, 470, 3, "In cinemas")}
     ${t3d("s2t", "18 DECEMBER", 80, 60, 150)}
     ${tagE("s2tg1", "2026 · US release", 92, 270, "y", -2)}
@@ -142,11 +144,14 @@ const s2 = sheetWrap("s2w", "#1F1D1B", `
   sheet("#s2w", t0, "x", W + 260);
   hide("#s1", t0 + 0.5);
   drift("#s2in", t0, B.s3, 1.04, "700px 500px");
+  js(`tl.fromTo("#s2bg", { x: 0, scale: 1.15 }, { x: -260, scale: 1, duration: ${f2(B.s3 - t0)}, ease: "none", immediateRender: true }, ${f2(t0)});`);
   slam("#s2t", T(2, "अठारह"), -2);
+  enter("#s2nw", T(2, "अठारह") + 0.25, { x: 800, rotation: 12, end: -4 }, 0.36, "paper-flick", 0.5);
+  enter("#s2nw2", T(2, "दिसंबर") + 0.45, { y: -300, rotation: -10, end: 5 }, 0.36, "paper-flick", 0.4);
   pop("#s2tg1", T(2, "दिसंबर"), 4);
   pop("#s2tg2", T(2, "को") + 0.05, -3);
-  js(`tl.fromTo("#s2reel", { opacity: 1, x: -700, rotation: -360 }, { opacity: 1, x: 0, rotation: 0, duration: 0.5, ease: sm("power3.out", 0.5), immediateRender: false }, ${mark(T(2, "सिनेमा") - 0.25)});`); sfx(T(2, "सिनेमा") - 0.25, "paper-slide", 0.8);
-  js(`tl.to("#s2reel", { rotation: 200, duration: ${f2(B.s3 - T(2, "सिनेमा") - 0.3)}, ease: "none" }, ${f2(T(2, "सिनेमा") + 0.3)});`);
+  js(`tl.fromTo("#s2reel", { opacity: 1, x: -700, rotation: -360 }, { opacity: 1, x: 0, rotation: 0, duration: 0.5, ease: sm("power3.out", 0.5), immediateRender: false }, ${mark(T(2, "दिसंबर") + 0.2)});`); sfx(T(2, "दिसंबर") + 0.2, "paper-slide", 0.8);
+  js(`tl.to("#s2reel", { rotation: 540, duration: ${f2(B.s3 - T(2, "दिसंबर") - 0.75)}, ease: "none" }, ${f2(T(2, "दिसंबर") + 0.75)});`);
   drop("#s2cin", T(2, "सिनेमा"), { y: -800, rotation: -12 }, 3);
   drop("#s2logo", T(2, "एवेंजर्स"), { y: 600, rotation: 8 }, -2, 0.42, "paper-slide", 1);
   draw("#s2u", T(2, "डूम्ज़डे"), 0.35);
@@ -313,6 +318,9 @@ const uniCard = (id, x, rot, bg, head, inner) => `<div class="sheetw" id="${id}"
     <div class="tag" style="left:24px; top:26px; opacity:1;">${head}</div>${inner}</div>`;
 const s6 = sheetWrap("s6w", "#1F1D1B", `
     <div id="s6in" style="position:absolute; inset:0;">
+    <div id="s6rings" style="position:absolute; left:1240px; top:-80px; width:900px; height:900px; border-radius:50%; opacity:0; background: repeating-conic-gradient(from 0deg, #D9352B 0deg 15deg, #2F5BB7 15deg 30deg, #F2C230 30deg 45deg); clip-path: circle(50%);"></div>
+    <div id="s6hole" style="position:absolute; left:1440px; top:120px; width:500px; height:500px; border-radius:50%; background:#1F1D1B; opacity:0; border:10px solid #F4EFE6;"></div>
+    ${news("s6nw", "Amidst the collapse of the multiverse, heroes from three universes converge to face Doctor Doom.", 1330, 690, 520, 3)}
     ${t3d("s6t", "3 UNIVERSES", 60, 30, 130)}
     ${uniCard("s6c1", 60, -3, "#F4EFE6", "Earth-616", `${cut("s6cap", "cap.png", 30, 90, 180)}${cut("s6thor", "thor.png", 200, 100, 170)}`)}
     ${uniCard("s6c2", 500, 2, "#2F5BB7", "Earth-828", `<div class="paint" id="s6p4" style="left:110px; top:110px; font-size:300px; color:#F4EFE6;">4</div>`)}
@@ -336,6 +344,11 @@ const s6 = sheetWrap("s6w", "#1F1D1B", `
   hide("#s5w", t0 + 0.5);
   drift("#s6in", t0, B.s7, 1.035, "800px 500px");
   slam("#s6t", T(9, "तीन"), -2);
+  js(`tl.fromTo("#s6rings", { opacity: 1, scale: 0, rotation: 0 }, { opacity: 1, scale: 1, rotation: 90, duration: 0.5, ease: sm("back.out(1.4)", 0.5), immediateRender: false }, ${mark(T(9, "तीन") + 0.3)});`); sfx(T(9, "तीन") + 0.3, "whoosh", 0.4);
+  js(`tl.to("#s6rings", { rotation: 720, duration: ${f2(B.s7 - T(9, "तीन") - 0.8)}, ease: "none" }, ${f2(T(9, "तीन") + 0.8)});`);
+  js(`tl.fromTo("#s6hole", { opacity: 1, scale: 0 }, { opacity: 1, scale: 1, duration: 0.35, ease: sm("back.out(1.6)", 0.35), immediateRender: false }, ${mark(T(9, "तीन") + 0.6)});`);
+  js(`tl.fromTo("#s6hole", { scale: 1 }, { scale: 1.25, duration: ${f2(B.s7 - T(9, "तीन") - 1.0)}, ease: "sine.inOut", immediateRender: false }, ${f2(T(9, "तीन") + 1.0)});`);
+  enter("#s6nw", T(9, "हीरो"), { x: 700, rotation: 12, end: 3 }, 0.36, "paper-flick", 0.5);
   const u = T(9, "यूनिवर्स");
   drop("#s6c1", u - 0.1, { y: 800, rotation: 10 }, -3, 0.4, "paper-slide", 0.8);
   drop("#s6c2", u + 0.25, { y: 800, rotation: -8 }, 2, 0.4, "paper-slide", 0.8);
