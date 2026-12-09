@@ -493,7 +493,7 @@ const s9 = sheetWrap("s9w", "#EFE7D6", `
   pop("#s9av", T(15, "एवेंजर्स"), -6);
   drop("#s9doom", T(15, "एवेंजर्स") + 0.3, { x: -800, rotation: -12 }, 0);
   pop("#s9vs", T(15, "सामने"), 6);
-  enter("#s9rdj", T(15, "वही") - 0.1, { x: 800, rotation: 10 }, 0.42, "paper-slide", 0.9);
+  enter("#s9rdj", B.s9 + 0.45, { x: 800, rotation: 10 }, 0.42, "paper-slide", 0.9);
   draw("#s9c", T(15, "चेहरा"), 0.4);
   pop("#s9h", T(15, "हीरो"), -6);
   draw("#s9x", T(15, "माना") + 0.05, 0.25);
