@@ -1,0 +1,6 @@
+cut/
+snapshots/
+renders/*
+!renders/avengers-doomsday.mp4
+sheet-*.jpg
+wiki.json

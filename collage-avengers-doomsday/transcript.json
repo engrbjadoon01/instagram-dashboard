@@ -1,0 +1,1059 @@
+[
+ {
+  "text": "आयरन",
+  "start": 0.25,
+  "end": 0.67,
+  "line": 0,
+  "asr": true
+ },
+ {
+  "text": "मैन",
+  "start": 0.67,
+  "end": 1.09,
+  "line": 0,
+  "asr": true
+ },
+ {
+  "text": "वापस",
+  "start": 1.09,
+  "end": 1.57,
+  "line": 0,
+  "asr": true
+ },
+ {
+  "text": "आ",
+  "start": 1.535,
+  "end": 1.652,
+  "line": 0,
+  "asr": false
+ },
+ {
+  "text": "रहा",
+  "start": 1.652,
+  "end": 2.002,
+  "line": 0,
+  "asr": false
+ },
+ {
+  "text": "है",
+  "start": 2.03,
+  "end": 2.21,
+  "line": 0,
+  "asr": true
+ },
+ {
+  "text": "लेकिन",
+  "start": 2.456,
+  "end": 2.876,
+  "line": 1,
+  "asr": true
+ },
+ {
+  "text": "इस",
+  "start": 2.876,
+  "end": 3.076,
+  "line": 1,
+  "asr": true
+ },
+ {
+  "text": "बार",
+  "start": 3.076,
+  "end": 3.376,
+  "line": 1,
+  "asr": true
+ },
+ {
+  "text": "हीरो",
+  "start": 3.376,
+  "end": 3.696,
+  "line": 1,
+  "asr": true
+ },
+ {
+  "text": "नहीं",
+  "start": 3.696,
+  "end": 4.156,
+  "line": 1,
+  "asr": true
+ },
+ {
+  "text": "विलन",
+  "start": 4.156,
+  "end": 4.456,
+  "line": 1,
+  "asr": true
+ },
+ {
+  "text": "बन",
+  "start": 4.456,
+  "end": 4.696,
+  "line": 1,
+  "asr": true
+ },
+ {
+  "text": "कर",
+  "start": 4.696,
+  "end": 4.996,
+  "line": 1,
+  "asr": true
+ },
+ {
+  "text": "अठारह",
+  "start": 5.484,
+  "end": 5.724,
+  "line": 2,
+  "asr": true
+ },
+ {
+  "text": "दिसंबर",
+  "start": 5.724,
+  "end": 6.644,
+  "line": 2,
+  "asr": true
+ },
+ {
+  "text": "को",
+  "start": 6.644,
+  "end": 6.824,
+  "line": 2,
+  "asr": true
+ },
+ {
+  "text": "सिनेमा",
+  "start": 6.824,
+  "end": 7.304,
+  "line": 2,
+  "asr": true
+ },
+ {
+  "text": "में",
+  "start": 7.304,
+  "end": 7.864,
+  "line": 2,
+  "asr": true
+ },
+ {
+  "text": "एवेंजर्स",
+  "start": 7.536,
+  "end": 8.282,
+  "line": 2,
+  "asr": false
+ },
+ {
+  "text": "डूम्ज़डे",
+  "start": 8.282,
+  "end": 9.028,
+  "line": 2,
+  "asr": false
+ },
+ {
+  "text": "आ",
+  "start": 9.028,
+  "end": 9.122,
+  "line": 2,
+  "asr": false
+ },
+ {
+  "text": "रही",
+  "start": 9.122,
+  "end": 9.401,
+  "line": 2,
+  "asr": false
+ },
+ {
+  "text": "है",
+  "start": 9.404,
+  "end": 9.564,
+  "line": 2,
+  "asr": true
+ },
+ {
+  "text": "ये",
+  "start": 9.808,
+  "end": 9.968,
+  "line": 3,
+  "asr": true
+ },
+ {
+  "text": "एंडगेम",
+  "start": 9.968,
+  "end": 10.408,
+  "line": 3,
+  "asr": true
+ },
+ {
+  "text": "का",
+  "start": 10.408,
+  "end": 10.608,
+  "line": 3,
+  "asr": true
+ },
+ {
+  "text": "सीक्वल",
+  "start": 10.608,
+  "end": 11.028,
+  "line": 3,
+  "asr": true
+ },
+ {
+  "text": "है",
+  "start": 11.028,
+  "end": 11.228,
+  "line": 3,
+  "asr": true
+ },
+ {
+  "text": "मार्वल",
+  "start": 11.528,
+  "end": 11.968,
+  "line": 3,
+  "asr": true
+ },
+ {
+  "text": "की",
+  "start": 11.968,
+  "end": 12.228,
+  "line": 3,
+  "asr": true
+ },
+ {
+  "text": "उनतालीसवीं",
+  "start": 11.98,
+  "end": 12.816,
+  "line": 3,
+  "asr": false
+ },
+ {
+  "text": "फ़िल्म",
+  "start": 12.988,
+  "end": 13.288,
+  "line": 3,
+  "asr": true
+ },
+ {
+  "text": "रॉबर्ट",
+  "start": 13.537,
+  "end": 13.957,
+  "line": 4,
+  "asr": true
+ },
+ {
+  "text": "डाउनी",
+  "start": 13.957,
+  "end": 14.337,
+  "line": 4,
+  "asr": true
+ },
+ {
+  "text": "जूनियर",
+  "start": 14.337,
+  "end": 14.837,
+  "line": 4,
+  "asr": true
+ },
+ {
+  "text": "जो",
+  "start": 15.137,
+  "end": 15.257,
+  "line": 4,
+  "asr": true
+ },
+ {
+  "text": "कभी",
+  "start": 15.257,
+  "end": 15.577,
+  "line": 4,
+  "asr": true
+ },
+ {
+  "text": "आयरन",
+  "start": 15.633,
+  "end": 16.015,
+  "line": 4,
+  "asr": false
+ },
+ {
+  "text": "मैन",
+  "start": 16.015,
+  "end": 16.3,
+  "line": 4,
+  "asr": false
+ },
+ {
+  "text": "थे",
+  "start": 16.3,
+  "end": 16.491,
+  "line": 4,
+  "asr": false
+ },
+ {
+  "text": "अब",
+  "start": 16.477,
+  "end": 16.977,
+  "line": 4,
+  "asr": true
+ },
+ {
+  "text": "डॉक्टर",
+  "start": 16.977,
+  "end": 17.377,
+  "line": 4,
+  "asr": true
+ },
+ {
+  "text": "डूम",
+  "start": 17.377,
+  "end": 17.637,
+  "line": 4,
+  "asr": true
+ },
+ {
+  "text": "हैं",
+  "start": 17.637,
+  "end": 17.797,
+  "line": 4,
+  "asr": true
+ },
+ {
+  "text": "केविन",
+  "start": 18.045,
+  "end": 18.345,
+  "line": 5,
+  "asr": true
+ },
+ {
+  "text": "फ़ाइगी",
+  "start": 18.345,
+  "end": 18.765,
+  "line": 5,
+  "asr": true
+ },
+ {
+  "text": "बोले",
+  "start": 18.765,
+  "end": 19.145,
+  "line": 5,
+  "asr": true
+ },
+ {
+  "text": "सबसे",
+  "start": 19.145,
+  "end": 19.805,
+  "line": 5,
+  "asr": true
+ },
+ {
+  "text": "बड़ा",
+  "start": 19.805,
+  "end": 20.065,
+  "line": 5,
+  "asr": true
+ },
+ {
+  "text": "हीरो",
+  "start": 20.065,
+  "end": 20.445,
+  "line": 5,
+  "asr": true
+ },
+ {
+  "text": "अब",
+  "start": 20.445,
+  "end": 20.845,
+  "line": 5,
+  "asr": true
+ },
+ {
+  "text": "सबसे",
+  "start": 20.845,
+  "end": 21.245,
+  "line": 5,
+  "asr": true
+ },
+ {
+  "text": "बड़ा",
+  "start": 21.245,
+  "end": 21.505,
+  "line": 5,
+  "asr": true
+ },
+ {
+  "text": "विलन",
+  "start": 21.505,
+  "end": 21.785,
+  "line": 5,
+  "asr": true
+ },
+ {
+  "text": "मास्क",
+  "start": 22.03,
+  "end": 22.39,
+  "line": 6,
+  "asr": true
+ },
+ {
+  "text": "के",
+  "start": 22.39,
+  "end": 22.53,
+  "line": 6,
+  "asr": true
+ },
+ {
+  "text": "पीछे",
+  "start": 22.53,
+  "end": 22.97,
+  "line": 6,
+  "asr": true
+ },
+ {
+  "text": "डाउनी",
+  "start": 22.97,
+  "end": 23.67,
+  "line": 6,
+  "asr": true
+ },
+ {
+  "text": "सिर्फ़",
+  "start": 23.67,
+  "end": 24.09,
+  "line": 6,
+  "asr": true
+ },
+ {
+  "text": "आँखों",
+  "start": 24.09,
+  "end": 24.47,
+  "line": 6,
+  "asr": true
+ },
+ {
+  "text": "से",
+  "start": 24.47,
+  "end": 24.79,
+  "line": 6,
+  "asr": true
+ },
+ {
+  "text": "अदाकारी",
+  "start": 24.79,
+  "end": 25.39,
+  "line": 6,
+  "asr": true
+ },
+ {
+  "text": "करते",
+  "start": 25.39,
+  "end": 25.73,
+  "line": 6,
+  "asr": true
+ },
+ {
+  "text": "हैं",
+  "start": 25.73,
+  "end": 25.89,
+  "line": 6,
+  "asr": true
+ },
+ {
+  "text": "डायरेक्टर",
+  "start": 26.142,
+  "end": 26.682,
+  "line": 7,
+  "asr": true
+ },
+ {
+  "text": "हैं",
+  "start": 26.682,
+  "end": 27.002,
+  "line": 7,
+  "asr": true
+ },
+ {
+  "text": "रूसो",
+  "start": 27.002,
+  "end": 27.322,
+  "line": 7,
+  "asr": true
+ },
+ {
+  "text": "ब्रदर्स",
+  "start": 27.322,
+  "end": 27.802,
+  "line": 7,
+  "asr": true
+ },
+ {
+  "text": "वही",
+  "start": 28.122,
+  "end": 28.322,
+  "line": 7,
+  "asr": true
+ },
+ {
+  "text": "जिन्होंने",
+  "start": 28.239,
+  "end": 28.965,
+  "line": 7,
+  "asr": false
+ },
+ {
+  "text": "इन्फ़िनिटी",
+  "start": 28.965,
+  "end": 29.772,
+  "line": 7,
+  "asr": false
+ },
+ {
+  "text": "वॉर",
+  "start": 29.772,
+  "end": 30.014,
+  "line": 7,
+  "asr": false
+ },
+ {
+  "text": "और",
+  "start": 29.842,
+  "end": 30.122,
+  "line": 7,
+  "asr": true
+ },
+ {
+  "text": "एंडगेम",
+  "start": 30.122,
+  "end": 30.622,
+  "line": 7,
+  "asr": true
+ },
+ {
+  "text": "बनाई",
+  "start": 30.622,
+  "end": 30.962,
+  "line": 7,
+  "asr": true
+ },
+ {
+  "text": "शूटिंग",
+  "start": 31.202,
+  "end": 31.722,
+  "line": 8,
+  "asr": true
+ },
+ {
+  "text": "इंग्लैंड",
+  "start": 31.762,
+  "end": 32.182,
+  "line": 8,
+  "asr": true
+ },
+ {
+  "text": "और",
+  "start": 32.362,
+  "end": 32.502,
+  "line": 8,
+  "asr": true
+ },
+ {
+  "text": "बहरीन",
+  "start": 32.502,
+  "end": 32.942,
+  "line": 8,
+  "asr": true
+ },
+ {
+  "text": "में",
+  "start": 32.942,
+  "end": 33.142,
+  "line": 8,
+  "asr": true
+ },
+ {
+  "text": "हुई",
+  "start": 33.142,
+  "end": 33.342,
+  "line": 8,
+  "asr": true
+ },
+ {
+  "text": "तीन",
+  "start": 33.599,
+  "end": 33.859,
+  "line": 9,
+  "asr": true
+ },
+ {
+  "text": "यूनिवर्स",
+  "start": 33.859,
+  "end": 34.399,
+  "line": 9,
+  "asr": true
+ },
+ {
+  "text": "के",
+  "start": 34.399,
+  "end": 34.579,
+  "line": 9,
+  "asr": true
+ },
+ {
+  "text": "हीरो",
+  "start": 34.579,
+  "end": 34.919,
+  "line": 9,
+  "asr": true
+ },
+ {
+  "text": "एक",
+  "start": 34.919,
+  "end": 35.299,
+  "line": 9,
+  "asr": true
+ },
+ {
+  "text": "साथ",
+  "start": 35.299,
+  "end": 35.599,
+  "line": 9,
+  "asr": true
+ },
+ {
+  "text": "आएँगे",
+  "start": 35.599,
+  "end": 36.039,
+  "line": 9,
+  "asr": true
+ },
+ {
+  "text": "एवेंजर्स",
+  "start": 36.283,
+  "end": 36.903,
+  "line": 10,
+  "asr": true
+ },
+ {
+  "text": "फ़ैंटास्टिक",
+  "start": 37.043,
+  "end": 37.663,
+  "line": 10,
+  "asr": true
+ },
+ {
+  "text": "फ़ोर",
+  "start": 37.663,
+  "end": 37.983,
+  "line": 10,
+  "asr": true
+ },
+ {
+  "text": "और",
+  "start": 37.983,
+  "end": 38.223,
+  "line": 10,
+  "asr": true
+ },
+ {
+  "text": "एक्स",
+  "start": 38.223,
+  "end": 38.503,
+  "line": 10,
+  "asr": true
+ },
+ {
+  "text": "मेन",
+  "start": 38.503,
+  "end": 38.763,
+  "line": 10,
+  "asr": true
+ },
+ {
+  "text": "सब",
+  "start": 38.763,
+  "end": 39.263,
+  "line": 10,
+  "asr": true
+ },
+ {
+  "text": "डूम",
+  "start": 39.263,
+  "end": 39.523,
+  "line": 10,
+  "asr": true
+ },
+ {
+  "text": "के",
+  "start": 39.523,
+  "end": 39.723,
+  "line": 10,
+  "asr": true
+ },
+ {
+  "text": "ख़िलाफ़",
+  "start": 39.723,
+  "end": 40.043,
+  "line": 10,
+  "asr": true
+ },
+ {
+  "text": "क्रिस",
+  "start": 40.284,
+  "end": 40.484,
+  "line": 11,
+  "asr": true
+ },
+ {
+  "text": "इवांस",
+  "start": 40.484,
+  "end": 40.904,
+  "line": 11,
+  "asr": true
+ },
+ {
+  "text": "भी",
+  "start": 40.904,
+  "end": 41.144,
+  "line": 11,
+  "asr": true
+ },
+ {
+  "text": "स्टीव",
+  "start": 41.329,
+  "end": 41.764,
+  "line": 11,
+  "asr": false
+ },
+ {
+  "text": "रॉजर्स",
+  "start": 41.764,
+  "end": 42.287,
+  "line": 11,
+  "asr": false
+ },
+ {
+  "text": "बन",
+  "start": 42.287,
+  "end": 42.461,
+  "line": 11,
+  "asr": false
+ },
+ {
+  "text": "कर",
+  "start": 42.461,
+  "end": 42.635,
+  "line": 11,
+  "asr": false
+ },
+ {
+  "text": "लौट",
+  "start": 42.635,
+  "end": 42.896,
+  "line": 11,
+  "asr": false
+ },
+ {
+  "text": "रहे",
+  "start": 43.004,
+  "end": 43.224,
+  "line": 11,
+  "asr": true
+ },
+ {
+  "text": "हैं",
+  "start": 43.224,
+  "end": 43.384,
+  "line": 11,
+  "asr": true
+ },
+ {
+  "text": "फ़ाइनल",
+  "start": 43.639,
+  "end": 43.959,
+  "line": 12,
+  "asr": true
+ },
+ {
+  "text": "ट्रेलर",
+  "start": 43.959,
+  "end": 44.419,
+  "line": 12,
+  "asr": true
+ },
+ {
+  "text": "को",
+  "start": 44.419,
+  "end": 44.719,
+  "line": 12,
+  "asr": true
+ },
+ {
+  "text": "चौबीस",
+  "start": 44.719,
+  "end": 45.299,
+  "line": 12,
+  "asr": true
+ },
+ {
+  "text": "घंटों",
+  "start": 45.299,
+  "end": 45.719,
+  "line": 12,
+  "asr": true
+ },
+ {
+  "text": "में",
+  "start": 45.719,
+  "end": 46.179,
+  "line": 12,
+  "asr": true
+ },
+ {
+  "text": "पाँच",
+  "start": 46.179,
+  "end": 46.619,
+  "line": 12,
+  "asr": true
+ },
+ {
+  "text": "सौ",
+  "start": 46.619,
+  "end": 46.939,
+  "line": 12,
+  "asr": true
+ },
+ {
+  "text": "तिरसठ",
+  "start": 46.939,
+  "end": 47.159,
+  "line": 12,
+  "asr": true
+ },
+ {
+  "text": "मिलियन",
+  "start": 47.159,
+  "end": 47.619,
+  "line": 12,
+  "asr": true
+ },
+ {
+  "text": "व्यूज़",
+  "start": 47.619,
+  "end": 47.959,
+  "line": 12,
+  "asr": true
+ },
+ {
+  "text": "मिले",
+  "start": 47.959,
+  "end": 48.239,
+  "line": 12,
+  "asr": true
+ },
+ {
+  "text": "बॉक्स",
+  "start": 48.495,
+  "end": 48.795,
+  "line": 13,
+  "asr": true
+ },
+ {
+  "text": "ऑफ़िस",
+  "start": 48.795,
+  "end": 49.135,
+  "line": 13,
+  "asr": true
+ },
+ {
+  "text": "पर",
+  "start": 49.135,
+  "end": 49.455,
+  "line": 13,
+  "asr": true
+ },
+ {
+  "text": "अडवान्स",
+  "start": 49.455,
+  "end": 50.135,
+  "line": 13,
+  "asr": true
+ },
+ {
+  "text": "बुकिंग",
+  "start": 50.135,
+  "end": 50.495,
+  "line": 13,
+  "asr": true
+ },
+ {
+  "text": "सौ",
+  "start": 50.495,
+  "end": 50.835,
+  "line": 13,
+  "asr": true
+ },
+ {
+  "text": "मिलियन",
+  "start": 50.835,
+  "end": 51.235,
+  "line": 13,
+  "asr": true
+ },
+ {
+  "text": "डॉलर",
+  "start": 51.235,
+  "end": 51.535,
+  "line": 13,
+  "asr": true
+ },
+ {
+  "text": "पार",
+  "start": 51.535,
+  "end": 51.895,
+  "line": 13,
+  "asr": true
+ },
+ {
+  "text": "कर",
+  "start": 51.895,
+  "end": 52.135,
+  "line": 13,
+  "asr": true
+ },
+ {
+  "text": "गई",
+  "start": 52.135,
+  "end": 52.395,
+  "line": 13,
+  "asr": true
+ },
+ {
+  "text": "अठारह",
+  "start": 52.649,
+  "end": 53.116,
+  "line": 14,
+  "asr": false
+ },
+ {
+  "text": "दिसंबर",
+  "start": 53.116,
+  "end": 53.677,
+  "line": 14,
+  "asr": false
+ },
+ {
+  "text": "को",
+  "start": 53.729,
+  "end": 54.089,
+  "line": 14,
+  "asr": true
+ },
+ {
+  "text": "काउंटडाउन",
+  "start": 53.863,
+  "end": 54.704,
+  "line": 14,
+  "asr": false
+ },
+ {
+  "text": "ख़त्म",
+  "start": 54.829,
+  "end": 55.149,
+  "line": 14,
+  "asr": true
+ },
+ {
+  "text": "होगा",
+  "start": 55.149,
+  "end": 55.509,
+  "line": 14,
+  "asr": true
+ },
+ {
+  "text": "इस",
+  "start": 55.765,
+  "end": 55.925,
+  "line": 15,
+  "asr": true
+ },
+ {
+  "text": "बार",
+  "start": 55.925,
+  "end": 56.285,
+  "line": 15,
+  "asr": true
+ },
+ {
+  "text": "एवेंजर्स",
+  "start": 56.285,
+  "end": 56.985,
+  "line": 15,
+  "asr": true
+ },
+ {
+  "text": "के",
+  "start": 56.985,
+  "end": 57.165,
+  "line": 15,
+  "asr": true
+ },
+ {
+  "text": "सामने",
+  "start": 57.165,
+  "end": 57.585,
+  "line": 15,
+  "asr": true
+ },
+ {
+  "text": "वही",
+  "start": 57.585,
+  "end": 57.885,
+  "line": 15,
+  "asr": true
+ },
+ {
+  "text": "चेहरा",
+  "start": 57.885,
+  "end": 58.285,
+  "line": 15,
+  "asr": true
+ },
+ {
+  "text": "है",
+  "start": 58.285,
+  "end": 58.505,
+  "line": 15,
+  "asr": true
+ },
+ {
+  "text": "जिसे",
+  "start": 58.505,
+  "end": 59.065,
+  "line": 15,
+  "asr": true
+ },
+ {
+  "text": "दुनिया",
+  "start": 58.848,
+  "end": 59.392,
+  "line": 15,
+  "asr": false
+ },
+ {
+  "text": "ने",
+  "start": 59.392,
+  "end": 59.574,
+  "line": 15,
+  "asr": false
+ },
+ {
+  "text": "हीरो",
+  "start": 59.645,
+  "end": 59.945,
+  "line": 15,
+  "asr": true
+ },
+ {
+  "text": "माना",
+  "start": 59.945,
+  "end": 60.265,
+  "line": 15,
+  "asr": true
+ }
+]
